@@ -265,6 +265,52 @@
       color: var(--text);
     }
 
+    .release-modal {
+      max-width: 420px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+
+    .release-version {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--hover-fill);
+      color: var(--poly-stroke);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .release-intro {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .release-section {
+      padding-top: 10px;
+      border-top: 1px solid var(--modal-border);
+    }
+
+    .release-section h3 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .release-section ul {
+      margin: 0;
+      padding-left: 17px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .release-section li + li {
+      margin-top: 4px;
+    }
+
     .modal-head {
       display: flex;
       align-items: center;
@@ -416,7 +462,37 @@
         <dt>Klik tengah 2×</dt><dd>Reset posisi dan zoom kamera</dd>
         <dt><kbd>M</kbd></dt><dd>Tampilkan / sembunyikan minimap (mode Run)</dd>
         <dt><kbd>Shift</kbd> + <kbd>/</kbd></dt><dd>Buka / tutup bantuan ini</dd>
+        <dt><kbd>Shift</kbd> + <kbd>V</kbd></dt><dd>Buka / tutup catatan pembaruan</dd>
       </dl>
+    </div>
+  </div>
+
+  <!-- Modal catatan pembaruan (Shift + V) -->
+  <div class="modal-backdrop" id="releaseModal" role="dialog" aria-modal="true" aria-labelledby="releaseTitle">
+    <div class="modal release-modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="releaseTitle">Catatan Pembaruan</h2>
+        <button type="button" class="icon-btn" id="btnCloseRelease" aria-label="Tutup pembaruan" title="Tutup (Esc)">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p class="release-intro">Riwayat versi dan perubahan pada editor.</p>
+      <section class="release-section">
+        <div class="modal-head">
+          <h3>Rilis awal</h3>
+          <span class="release-version">0.0.1</span>
+        </div>
+        <ul>
+          <li>Grid isometrik kontinu dengan proyeksi 2:1 dan ukuran tile 128×64 piksel.</li>
+          <li>Kontrol kamera melalui pan, zoom yang mengikuti kursor, dan reset pandangan.</li>
+          <li>Generator polygon tertutup, pemotongan grid, serta mode sandbox.</li>
+          <li>Ekspor data tile ke JSON dan minimap pada mode Run.</li>
+          <li>Kontrol tampilan grid dan tema terang/gelap.</li>
+        </ul>
+      </section>
     </div>
   </div>
 
@@ -1389,6 +1465,16 @@
         if (e.target === helpModal) toggleHelp(false);
       });
 
+      function toggleRelease(force) {
+        const shouldOpen = (typeof force === 'boolean') ? force : !releaseModal.classList.contains('open');
+        releaseModal.classList.toggle('open', shouldOpen);
+      }
+
+      btnCloseRelease.addEventListener('click', () => toggleRelease(false));
+      releaseModal.addEventListener('click', (e) => {
+        if (e.target === releaseModal) toggleRelease(false);
+      });
+
       window.addEventListener('keydown', (e) => {
         if (e.key === '?' || (e.shiftKey && e.key === '/')) {
           e.preventDefault();
@@ -1397,6 +1483,12 @@
         }
         if (e.key === 'Escape') {
           toggleHelp(false);
+          toggleRelease(false);
+          return;
+        }
+        if (e.shiftKey && e.key.toLowerCase() === 'v') {
+          e.preventDefault();
+          toggleRelease();
           return;
         }
         const k = e.key.toLowerCase();
