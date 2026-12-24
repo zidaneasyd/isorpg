@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <title>IsoRPG — Isometric Playground</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; color: #e8eee8;
+      background: radial-gradient(ellipse at 50% 35%, #30483b 0, #1b2b24 48%, #111b17 100%);
+    }
+    main { width: min(900px, 100%); }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); letter-spacing: -.04em; }
+    p { margin: 6px 0 0; color: #aebfb2; }
+    .tag { color: #b9d8a8; font-size: .8rem; border: 1px solid #58745e; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+    .scene { overflow: hidden; border: 1px solid #536b59; border-radius: 18px; background: #17251f; box-shadow: 0 24px 70px #0007; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: #91a497; font-size: .82rem; }
+    @media (max-width: 520px) { header { align-items: start; flex-direction: column; } footer { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>IsoRPG Playground</h1>
+        <p>Small isometric world, drawn with native HTML Canvas.</p>
+      </div>
+      <span class="tag">No dependencies</span>
+    </header>
+    <section class="scene" aria-label="Animated isometric landscape">
+      <canvas id="world" width="960" height="540"></canvas>
+    </section>
+    <footer><span>Procedural terrain · Soft ambient motion</span><span>HTML · CSS · JavaScript</span></footer>
+  </main>
+  <script>
+    const canvas = document.querySelector("#world");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const tileW = 72, tileH = 36;
+    const palette = ["#557b50", "#608755", "#6c925d", "#4d744b"];
+    const tiles = [];
+    for (let row = 0; row < 12; row++) {
+      for (let col = 0; col < 18; col++) {
+        tiles.push({ col, row, tone: (col * 7 + row * 11) % palette.length });
+      }
+    }
+    function point(col, row) {
+      return { x: W / 2 + (col - row) * tileW / 2, y: 90 + (col + row) * tileH / 2 };
+    }
+    function diamond(x, y, color) {
+      ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x + tileW / 2, y + tileH / 2);
+      ctx.lineTo(x, y + tileH); ctx.lineTo(x - tileW / 2, y + tileH / 2);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      ctx.strokeStyle = "#263f2d"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    function tree(x, y, phase) {
+      const sway = Math.sin(phase) * 2;
+      ctx.fillStyle = "#493c2d";
+      ctx.fillRect(x - 4, y - 35, 8, 38);
+      ctx.fillStyle = "#31583b";
+      ctx.beginPath(); ctx.ellipse(x + sway, y - 48, 19, 27, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#477b4a";
+      ctx.beginPath(); ctx.ellipse(x - 7 + sway, y - 58, 13, 18, -.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#6c9958";
+      ctx.beginPath(); ctx.arc(x - 10 + sway, y - 65, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    function frame(ms) {
+      const t = ms / 1000;
+      ctx.clearRect(0, 0, W, H);
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#263d34"); sky.addColorStop(1, "#17251f");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      for (const tile of tiles) {
+        const p = point(tile.col, tile.row);
+        diamond(p.x, p.y, palette[tile.tone]);
+      }
+      tree(point(5, 5).x, point(5, 5).y + 5, t * 1.2);
+      tree(point(11, 7).x, point(11, 7).y + 3, t * 1.2 + 1.5);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
