@@ -1,0 +1,44 @@
+---
+name: isometric-continuous-grid
+description: Build an unbounded continuous 2:1 isometric grid on HTML Canvas with real 1x grid lines, pan and cursor-centered zoom, neutral browser light/dark theme, optional pixel-art sprites, random closed polygon clipping (up to 128x128 tiles with no holes), bounded native sandbox Run mode, JSON tile export, and a borderless minimap. Use when creating or iterating on continuous isometric grids, tile culling, polygon clipping, or sandboxed isometric RPG maps.
+---
+
+# Isometric Continuous Grid
+
+Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur opsional seperti generator polygon tertutup, klip grid, mode sandbox *Run*, ekspor JSON, dan minimap bekerja sebagai alur bertahap di atas bidang kontinu yang sama.
+
+## Konvensi (wajib dibagikan ke semua agen)
+
+- Tile `TW x TH` piksel, contoh `64x32`. `HW = TW / 2`, `HH = TH / 2`.
+- Skala kamera `zoom` diterapkan langsung pada proyeksi sudut lattice `(i, j)`:
+  `x = ox + (i - j) * HW * zoom`, `y = oy + (i + j) * HH * zoom`.
+- Tile `(i, j)` dibatasi empat sudut `(i, j)`, `(i+1, j)`, `(i+1, j+1)`, `(i, j+1)`. Pusat = `toScreen(i + 0.5, j + 0.5)`.
+- Tile di bawah kursor = `Math.floor` dari `toTile(px, py)`.
+- Default garis selalu real grid (`step = 1`) dalam satu `beginPath()` dan satu `stroke()`, tanpa pemotong LOD.
+
+## Agen
+
+| Agen | Kemampuan khusus | Berkas |
+|---|---|---|
+| projection | Konversi dua arah dengan skala kamera dan uji balik `1e-9` | `agents/projection.md` |
+| render-grid | Real grid kontinu `1x`, culling sudut layar, klip kontur `ctx.clip()`, dpr | `agents/render-grid.md` |
+| interaction | Pan drag/WASD, zoom kursor/pinch, ikon kanan atas, stat kiri bawah polos, modal `Shift + /`, tema netral browser | `agents/interaction.md` |
+| polygon-clip | Generator polygon tertutup ortogonal acak (maks `128x128`, tanpa bolong) dan tombol gunting klip | `agents/polygon-clip.md` |
+| sandbox-minimap | Tombol Run mode sandbox terbatas, ekspor JSON hanya tile yang ada, minimap tanpa border (`M` / auto-show) | `agents/sandbox-minimap.md` |
+| sprite | Opsional: bake frame idle pixel art 1 piksel/sel atau aset eksternal mengikuti skala kamera | `agents/sprite.md` |
+| review | Pemeriksaan silang acuan, culling, penutupan polygon, mode sandbox, UI minimalis, dan tema | `agents/review.md` |
+
+## Alur
+
+1. `projection` dulu sebagai kontrak koordinat tunggal.
+2. `render-grid`, `interaction`, `polygon-clip`, dan `sandbox-minimap` (serta `sprite` bila diminta).
+3. Komposisi gambar: latar `fillRect`, grid real `1x` (di-`clip` bila mode klip/sandbox aktif), sumbu tipis (hanya mode unli/klip), sorot hover, garis kontur polygon, lalu minimap di mode Run.
+4. `review` terakhir untuk memverifikasi akurasi proyeksi, zero-hole polygon, dan kesesuaian tema/UI.
+
+## Definisi Selesai
+
+- Bidang default tidak terbatas dengan real grid `1x` penuh tanpa garis ganda.
+- Tema mengikuti `prefers-color-scheme` dengan warna gelap abu-abu netral khas browser.
+- UI bersih: stat kecil polos di kiri bawah tanpa kartu, ikon kontrol di kanan atas, bantuan di modal `Shift + /`.
+- Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
+- Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
