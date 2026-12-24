@@ -331,6 +331,12 @@
 
   <!-- Ikon kontrol kecil di atas kanan -->
   <div class="tools" role="toolbar" aria-label="Kontrol kanvas">
+    <button type="button" class="icon-btn active" id="btnGrid" title="Sembunyikan grid" aria-label="Matikan grid" aria-pressed="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+        <path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path>
+      </svg>
+    </button>
     <button type="button" class="icon-btn accent" id="btnPoly" title="Buat polygon acak (maks 128×128 tile)" aria-label="Buat polygon acak">
       <svg viewBox="0 0 24 24">
         <polygon points="12 2.5 20.5 7.5 18 18.5 6 20 3.5 9.5 12 2.5"></polygon>
@@ -406,6 +412,8 @@
         <dt>Ikon gunting</dt><dd>Klip grid kontinu ke kontur polygon</dd>
         <dt>Ikon run</dt><dd>Sandbox peta nativ terbatas (tanpa pan jauh / hover luar)</dd>
         <dt>Ikon disket</dt><dd>Simpan JSON hanya tile yang ada di peta</dd>
+        <dt><kbd>G</kbd></dt><dd>Tampilkan / sembunyikan garis grid</dd>
+        <dt>Klik tengah 2×</dt><dd>Reset posisi dan zoom kamera</dd>
         <dt><kbd>M</kbd></dt><dd>Tampilkan / sembunyikan minimap (mode Run)</dd>
         <dt><kbd>Shift</kbd> + <kbd>/</kbd></dt><dd>Buka / tutup bantuan ini</dd>
       </dl>
@@ -702,6 +710,7 @@
       const toastEl = document.getElementById('toast');
       const minimap = document.getElementById('minimap');
       const mmCtx = minimap.getContext('2d');
+      const btnGrid = document.getElementById('btnGrid');
       const btnPoly = document.getElementById('btnPoly');
       const btnClip = document.getElementById('btnClip');
       const btnRun = document.getElementById('btnRun');
@@ -718,6 +727,8 @@
       let vh = 0;
       let dpr = 1;
       let hover = null;
+      let gridVisible = true;
+      let lastMiddleClickAt = 0;
       let pointerPos = { x: -1, y: -1, inside: false };
 
       let isDragging = false;
@@ -985,25 +996,27 @@
           ctx.clip();
         }
 
-        // 1) Grid kontinu dengan LOD stride + satu stroke()
-        ctx.beginPath();
-        for (let i = gStartI; i <= gi1; i += step) {
-          const [x0, y0] = toScreen(i, gj0);
-          const [x1, y1] = toScreen(i, gj1);
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x1, y1);
-          lineCount++;
+        // 1) Grid contínuo: quando oculto, não gera segmentos nem executa stroke.
+        if (gridVisible) {
+          ctx.beginPath();
+          for (let i = gStartI; i <= gi1; i += step) {
+            const [x0, y0] = toScreen(i, gj0);
+            const [x1, y1] = toScreen(i, gj1);
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            lineCount++;
+          }
+          for (let j = gStartJ; j <= gj1; j += step) {
+            const [x0, y0] = toScreen(gi0, j);
+            const [x1, y1] = toScreen(gi1, j);
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            lineCount++;
+          }
+          ctx.strokeStyle = theme.gridLine;
+          ctx.lineWidth = 1;
+          ctx.stroke();
         }
-        for (let j = gStartJ; j <= gj1; j += step) {
-          const [x0, y0] = toScreen(gi0, j);
-          const [x1, y1] = toScreen(gi1, j);
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x1, y1);
-          lineCount++;
-        }
-        ctx.strokeStyle = theme.gridLine;
-        ctx.lineWidth = 1;
-        ctx.stroke();
 
         // Sumbu tipis (0,0) — disembunyikan di mode sandbox agar murni peta nativ
         if (!isSandbox) {
@@ -1114,6 +1127,17 @@
       }
 
       canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 1) {
+          e.preventDefault();
+          const now = performance.now();
+          if (now - lastMiddleClickAt <= 360) {
+            lastMiddleClickAt = 0;
+            resetView();
+          } else {
+            lastMiddleClickAt = now;
+          }
+          return;
+        }
         const p = getPos(e);
         activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
@@ -1131,6 +1155,12 @@
         }
         canvas.setPointerCapture(e.pointerId);
       });
+
+      canvas.addEventListener('auxclick', (e) => {
+        if (e.button === 1) e.preventDefault();
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
@@ -1335,6 +1365,15 @@
         draw();
       });
 
+      btnGrid.addEventListener('click', () => {
+        gridVisible = !gridVisible;
+        btnGrid.classList.toggle('active', gridVisible);
+        btnGrid.setAttribute('aria-pressed', String(gridVisible));
+        btnGrid.setAttribute('aria-label', gridVisible ? 'Matikan grid' : 'Tampilkan grid');
+        btnGrid.title = gridVisible ? 'Sembunyikan grid' : 'Tampilkan grid';
+        draw();
+      });
+
       btnSave.addEventListener('click', exportSandboxJson);
       btnZoomIn.addEventListener('click', () => zoomAt(1.25, vw / 2, vh / 2));
       btnZoomOut.addEventListener('click', () => zoomAt(1 / 1.25, vw / 2, vh / 2));
@@ -1364,6 +1403,15 @@
         if (k === 'm' && isSandbox) {
           const currentlyVisible = shouldShowMinimap();
           minimapUserMode = currentlyVisible ? 'hide' : 'show';
+          draw();
+          return;
+        }
+        if (k === 'g') {
+          gridVisible = !gridVisible;
+          btnGrid.classList.toggle('active', gridVisible);
+          btnGrid.setAttribute('aria-pressed', String(gridVisible));
+          btnGrid.setAttribute('aria-label', gridVisible ? 'Matikan grid' : 'Tampilkan grid');
+          btnGrid.title = gridVisible ? 'Sembunyikan grid' : 'Tampilkan grid';
           draw();
           return;
         }
