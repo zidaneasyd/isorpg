@@ -942,20 +942,26 @@
         if (nodeHoverMode) {
           hover = null;
           if (activePoly && activePoly.loop.length) {
-            let nearest = null;
-            let nearestDistSq = 18 * 18;
-            for (let index = 0; index < activePoly.loop.length; index++) {
-              const [i, j] = activePoly.loop[index];
-              const [sx, sy] = toScreen(i, j);
-              const dx = sx - pointerPos.x;
-              const dy = sy - pointerPos.y;
-              const distSq = dx * dx + dy * dy;
-              if (distSq <= nearestDistSq) {
-                nearestDistSq = distSq;
-                nearest = { index, i, j, x: sx, y: sy };
+            if (nodeDragIndex !== null && activePoly.loop[nodeDragIndex]) {
+              const [i, j] = activePoly.loop[nodeDragIndex];
+              const [x, y] = toScreen(i, j);
+              nodeHover = { index: nodeDragIndex, i, j, x, y };
+            } else {
+              let nearest = null;
+              let nearestDistSq = 18 * 18;
+              for (let index = 0; index < activePoly.loop.length; index++) {
+                const [i, j] = activePoly.loop[index];
+                const [sx, sy] = toScreen(i, j);
+                const dx = sx - pointerPos.x;
+                const dy = sy - pointerPos.y;
+                const distSq = dx * dx + dy * dy;
+                if (distSq <= nearestDistSq) {
+                  nearestDistSq = distSq;
+                  nearest = { index, i, j, x: sx, y: sy };
+                }
               }
+              nodeHover = nearest;
             }
-            nodeHover = nearest;
           }
           if (nodeHover) {
             nodeCursorLabel.style.left = `${Math.min(pointerPos.x + 14, Math.max(4, vw - 42))}px`;
@@ -1399,6 +1405,9 @@
         }
       });
 
+      canvas.addEventListener('auxclick', (e) => {
+        if (e.button === 1) e.preventDefault();
+      });
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       canvas.addEventListener('wheel', (e) => {
