@@ -1,91 +1,1403 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17251f">
-  <title>IsoRPG — Isometric Playground</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Grid Isometrik 2:1 — Polygon Generator</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" />
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      padding: 24px; color: #e8eee8;
-      background: radial-gradient(ellipse at 50% 35%, #30483b 0, #1b2b24 48%, #111b17 100%);
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f9;
+      --grid-line: rgba(30, 41, 59, 0.2);
+      --axis-x: rgba(220, 38, 38, 0.65);
+      --axis-y: rgba(37, 99, 235, 0.65);
+      --origin: #d97706;
+      --hover-fill: rgba(37, 99, 235, 0.14);
+      --hover-stroke: #2563eb;
+      --poly-stroke: #2563eb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --icon-hover: rgba(15, 23, 42, 0.08);
+      --modal-bg: rgba(255, 255, 255, 0.96);
+      --modal-border: rgba(15, 23, 42, 0.12);
+      --backdrop: rgba(15, 23, 42, 0.28);
+      --kbd-bg: rgba(15, 23, 42, 0.06);
+      --kbd-border: rgba(15, 23, 42, 0.14);
+      --minimap-bg: rgba(15, 23, 42, 0.06);
+      --minimap-map: rgba(30, 41, 59, 0.24);
+      --minimap-map-stroke: rgba(30, 41, 59, 0.42);
+      --minimap-view: rgba(37, 99, 235, 0.78);
+      --minimap-view-fill: rgba(37, 99, 235, 0.10);
     }
-    main { width: min(900px, 100%); }
-    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); letter-spacing: -.04em; }
-    p { margin: 6px 0 0; color: #aebfb2; }
-    .tag { color: #b9d8a8; font-size: .8rem; border: 1px solid #58745e; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
-    .scene { overflow: hidden; border: 1px solid #536b59; border-radius: 18px; background: #17251f; box-shadow: 0 24px 70px #0007; }
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
-    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: #91a497; font-size: .82rem; }
-    @media (max-width: 520px) { header { align-items: start; flex-direction: column; } footer { flex-direction: column; } }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #131314;
+        --grid-line: rgba(255, 255, 255, 0.12);
+        --axis-x: rgba(242, 139, 130, 0.65);
+        --axis-y: rgba(138, 180, 248, 0.65);
+        --origin: #fdd663;
+        --hover-fill: rgba(138, 180, 248, 0.15);
+        --hover-stroke: #8ab4f8;
+        --poly-stroke: #4c9aff;
+        --text: #e8eaed;
+        --muted: #9aa0a6;
+        --icon-hover: rgba(255, 255, 255, 0.1);
+        --modal-bg: rgba(30, 31, 32, 0.96);
+        --modal-border: rgba(255, 255, 255, 0.12);
+        --backdrop: rgba(0, 0, 0, 0.5);
+        --kbd-bg: rgba(255, 255, 255, 0.08);
+        --kbd-border: rgba(255, 255, 255, 0.16);
+        --minimap-bg: rgba(255, 255, 255, 0.055);
+        --minimap-map: rgba(255, 255, 255, 0.16);
+        --minimap-map-stroke: rgba(255, 255, 255, 0.32);
+        --minimap-view: rgba(138, 180, 248, 0.85);
+        --minimap-view-fill: rgba(138, 180, 248, 0.12);
+      }
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #131314;
+      --grid-line: rgba(255, 255, 255, 0.12);
+      --axis-x: rgba(242, 139, 130, 0.65);
+      --axis-y: rgba(138, 180, 248, 0.65);
+      --origin: #fdd663;
+      --hover-fill: rgba(138, 180, 248, 0.15);
+      --hover-stroke: #8ab4f8;
+      --poly-stroke: #4c9aff;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --icon-hover: rgba(255, 255, 255, 0.1);
+      --modal-bg: rgba(30, 31, 32, 0.96);
+      --modal-border: rgba(255, 255, 255, 0.12);
+      --backdrop: rgba(0, 0, 0, 0.5);
+      --kbd-bg: rgba(255, 255, 255, 0.08);
+      --kbd-border: rgba(255, 255, 255, 0.16);
+      --minimap-bg: rgba(255, 255, 255, 0.055);
+      --minimap-map: rgba(255, 255, 255, 0.16);
+      --minimap-map-stroke: rgba(255, 255, 255, 0.32);
+      --minimap-view: rgba(138, 180, 248, 0.85);
+      --minimap-view-fill: rgba(138, 180, 248, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Minimap kanan bawah: tanpa border, hanya latar halus */
+    .minimap {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      width: 148px;
+      height: 100px;
+      display: none;
+      border: 0;
+      border-radius: 8px;
+      background: var(--minimap-bg);
+      z-index: 12;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .minimap.visible {
+      display: block;
+    }
+
+    /* Stat kiri bawah: teks kecil polos tanpa kartu */
+    .stats {
+      position: fixed;
+      left: 12px;
+      bottom: 10px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.005em;
+    }
+
+    /* Ikon simpan kiri atas (tanpa kartu) */
+    .tools-left {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      z-index: 10;
+    }
+
+    .toast {
+      position: fixed;
+      top: 44px;
+      left: 12px;
+      font-size: 11px;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 0.9;
+    }
+
+    /* Ikon kontrol kanan atas: tanpa kartu */
+    .tools {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      z-index: 10;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--icon-hover);
+      color: var(--text);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.accent {
+      color: var(--poly-stroke);
+    }
+
+    .icon-btn.active {
+      background: var(--hover-fill);
+      color: var(--poly-stroke);
+    }
+
+    .icon-btn.hidden {
+      display: none;
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Modal bantuan (Shift + /) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--backdrop);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    .shortcut-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      row-gap: 7px;
+      column-gap: 12px;
+      align-items: center;
+      margin: 0;
+    }
+
+    .shortcut-list dt {
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .shortcut-list dd {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <div>
-        <h1>IsoRPG Playground</h1>
-        <p>Small isometric world, drawn with native HTML Canvas.</p>
+  <canvas id="scene"></canvas>
+
+  <!-- Ikon simpan disket di kiri atas (muncul saat mode sandbox/run) -->
+  <div class="tools-left">
+    <button type="button" class="icon-btn hidden" id="btnSave" title="Simpan data tile JSON (hanya tile yang ada)" aria-label="Simpan JSON">
+      <svg viewBox="0 0 24 24">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+        <polyline points="7 3 7 8 15 8"></polyline>
+      </svg>
+    </button>
+  </div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <!-- Ikon kontrol kecil di atas kanan -->
+  <div class="tools" role="toolbar" aria-label="Kontrol kanvas">
+    <button type="button" class="icon-btn accent" id="btnPoly" title="Buat polygon acak (maks 128×128 tile)" aria-label="Buat polygon acak">
+      <svg viewBox="0 0 24 24">
+        <polygon points="12 2.5 20.5 7.5 18 18.5 6 20 3.5 9.5 12 2.5"></polygon>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn hidden" id="btnClip" title="Klip grid sesuai kontur polygon" aria-label="Klip grid ke polygon">
+      <svg viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="3"></circle>
+        <circle cx="6" cy="18" r="3"></circle>
+        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn hidden" id="btnRun" title="Jalankan sandbox peta nativ terbatas" aria-label="Jalankan sandbox">
+      <svg id="runIcon" viewBox="0 0 24 24">
+        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="btnZoomOut" title="Zoom out (−)" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <line x1="8" y1="11" x2="14" y2="11"></line>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="btnZoomIn" title="Zoom in (+)" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <line x1="11" y1="8" x2="11" y2="14"></line>
+        <line x1="8" y1="11" x2="14" y2="11"></line>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="btnReset" title="Reset pusat & zoom (0)" aria-label="Reset pandangan">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <polyline points="3 3 3 8 8 8"></polyline>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="btnTheme" title="Tema: Auto / Terang / Gelap" aria-label="Ganti tema">
+      <svg id="themeIcon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Minimap (hanya di mode Run, tanpa border) -->
+  <canvas id="minimap" class="minimap" width="148" height="100" aria-label="Minimap"></canvas>
+
+  <!-- Stat polos kiri bawah tanpa kartu -->
+  <div class="stats" id="stats" aria-live="polite">—</div>
+
+  <!-- Modal bantuan (Shift + /) -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="helpTitle">Pintasan &amp; Kontrol</h2>
+        <button type="button" class="icon-btn" id="btnCloseHelp" aria-label="Tutup bantuan" title="Tutup (Esc)">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <span class="tag">No dependencies</span>
-    </header>
-    <section class="scene" aria-label="Animated isometric landscape">
-      <canvas id="world" width="960" height="540"></canvas>
-    </section>
-    <footer><span>Procedural terrain · Soft ambient motion</span><span>HTML · CSS · JavaScript</span></footer>
-  </main>
+      <dl class="shortcut-list">
+        <dt><kbd>Drag</kbd> / <kbd>WASD</kbd></dt><dd>Geser kamera (pan)</dd>
+        <dt><kbd>Scroll</kbd> / <kbd>Pinch</kbd></dt><dd>Zoom mengikuti kursor</dd>
+        <dt><kbd>+</kbd> / <kbd>−</kbd></dt><dd>Perbesar / perkecil</dd>
+        <dt><kbd>0</kbd></dt><dd>Reset pusat &amp; zoom</dd>
+        <dt>Ikon polygon</dt><dd>Buat polygon tertutup acak (≤128×128)</dd>
+        <dt>Ikon gunting</dt><dd>Klip grid kontinu ke kontur polygon</dd>
+        <dt>Ikon run</dt><dd>Sandbox peta nativ terbatas (tanpa pan jauh / hover luar)</dd>
+        <dt>Ikon disket</dt><dd>Simpan JSON hanya tile yang ada di peta</dd>
+        <dt><kbd>M</kbd></dt><dd>Tampilkan / sembunyikan minimap (mode Run)</dd>
+        <dt><kbd>Shift</kbd> + <kbd>/</kbd></dt><dd>Buka / tutup bantuan ini</dd>
+      </dl>
+    </div>
+  </div>
+
   <script>
-    const canvas = document.querySelector("#world");
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width, H = canvas.height;
-    const tileW = 72, tileH = 36;
-    const palette = ["#557b50", "#608755", "#6c925d", "#4d744b"];
-    const tiles = [];
-    for (let row = 0; row < 12; row++) {
-      for (let col = 0; col < 18; col++) {
-        tiles.push({ col, row, tone: (col * 7 + row * 11) % palette.length });
+    (() => {
+      // ===== 1. projection (2:1 isometric) =====
+      const TW = 64;
+      const TH = 32;
+      const HW = TW / 2;
+      const HH = TH / 2;
+
+      const MIN_ZOOM = 0.08;
+      const MAX_ZOOM = 3.0;
+      let zoom = 1;
+      let ox = 0;
+      let oy = 0;
+
+      function toScreen(i, j) {
+        return [ox + (i - j) * HW * zoom, oy + (i + j) * HH * zoom];
       }
-    }
-    function point(col, row) {
-      return { x: W / 2 + (col - row) * tileW / 2, y: 90 + (col + row) * tileH / 2 };
-    }
-    function diamond(x, y, color) {
-      ctx.beginPath();
-      ctx.moveTo(x, y); ctx.lineTo(x + tileW / 2, y + tileH / 2);
-      ctx.lineTo(x, y + tileH); ctx.lineTo(x - tileW / 2, y + tileH / 2);
-      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
-      ctx.strokeStyle = "#263f2d"; ctx.lineWidth = 1; ctx.stroke();
-    }
-    function tree(x, y, phase) {
-      const sway = Math.sin(phase) * 2;
-      ctx.fillStyle = "#493c2d";
-      ctx.fillRect(x - 4, y - 35, 8, 38);
-      ctx.fillStyle = "#31583b";
-      ctx.beginPath(); ctx.ellipse(x + sway, y - 48, 19, 27, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#477b4a";
-      ctx.beginPath(); ctx.ellipse(x - 7 + sway, y - 58, 13, 18, -.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#6c9958";
-      ctx.beginPath(); ctx.arc(x - 10 + sway, y - 65, 5, 0, Math.PI * 2); ctx.fill();
-    }
-    function frame(ms) {
-      const t = ms / 1000;
-      ctx.clearRect(0, 0, W, H);
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#263d34"); sky.addColorStop(1, "#17251f");
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-      for (const tile of tiles) {
-        const p = point(tile.col, tile.row);
-        diamond(p.x, p.y, palette[tile.tone]);
+
+      function toTile(px, py) {
+        const dx = (px - ox) / (HW * zoom);
+        const dy = (py - oy) / (HH * zoom);
+        return [(dx + dy) / 2, (dy - dx) / 2];
       }
-      tree(point(5, 5).x, point(5, 5).y + 5, t * 1.2);
-      tree(point(11, 7).x, point(11, 7).y + 3, t * 1.2 + 1.5);
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+
+      // Selalu real grid (1×) tanpa pemotong LOD
+
+      // ===== 2. tema dari token CSS =====
+      function readTheme() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue('--bg').trim(),
+          gridLine: s.getPropertyValue('--grid-line').trim(),
+          axisX: s.getPropertyValue('--axis-x').trim(),
+          axisY: s.getPropertyValue('--axis-y').trim(),
+          origin: s.getPropertyValue('--origin').trim(),
+          hoverFill: s.getPropertyValue('--hover-fill').trim(),
+          hoverStroke: s.getPropertyValue('--hover-stroke').trim(),
+          polyStroke: s.getPropertyValue('--poly-stroke').trim(),
+          minimapMap: s.getPropertyValue('--minimap-map').trim(),
+          minimapMapStroke: s.getPropertyValue('--minimap-map-stroke').trim(),
+          minimapView: s.getPropertyValue('--minimap-view').trim(),
+          minimapViewFill: s.getPropertyValue('--minimap-view-fill').trim()
+        };
+      }
+      let theme = readTheme();
+
+      // ===== 3. Generator polygon tertutup acak (tanpa bolong, maks 128×128 real tile) =====
+      const MAX_POLY_SIZE = 128;
+      let activePoly = null; // { loop: [[i,j],...], w, h, tiles, vertices, bounds }
+      let isClipped = false;
+      let isSandbox = false;
+      let minimapUserMode = 'auto'; // 'auto' | 'show' | 'hide'
+      let minimapTransform = null;
+      let isMinimapDragging = false;
+
+      function generateClosedIsoPolygon() {
+        // Ukuran acak antara 18..128 tile per sumbu
+        const targetW = 24 + Math.floor(Math.random() * (MAX_POLY_SIZE - 23));
+        const targetH = 24 + Math.floor(Math.random() * (MAX_POLY_SIZE - 23));
+        const rxBase = targetW * 0.42;
+        const ryBase = targetH * 0.42;
+
+        // Parameter harmonik acak untuk bentuk organik dinamis (star-shaped -> tanpa bolong!)
+        const harmonics = [];
+        const numHarm = 3 + Math.floor(Math.random() * 4);
+        for (let k = 2; k < 2 + numHarm; k++) {
+          harmonics.push({
+            k,
+            amp: (Math.random() * 0.24) / (k * 0.55),
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        const skew = (Math.random() - 0.5) * 0.22;
+
+        const pad = 2;
+        const gw = MAX_POLY_SIZE + pad * 2;
+        const gh = MAX_POLY_SIZE + pad * 2;
+        const cx = Math.floor(gw / 2);
+        const cy = Math.floor(gh / 2);
+        const solid = new Uint8Array(gw * gh);
+
+        const idx = (x, y) => y * gw + x;
+        const minXAllowed = pad;
+        const maxXAllowed = pad + MAX_POLY_SIZE - 1;
+        const minYAllowed = pad;
+        const maxYAllowed = pad + MAX_POLY_SIZE - 1;
+
+        for (let y = minYAllowed; y <= maxYAllowed; y++) {
+          for (let x = minXAllowed; x <= maxXAllowed; x++) {
+            const dx = (x - cx) + (y - cy) * skew;
+            const dy = (y - cy);
+            const theta = Math.atan2(dy / ryBase, dx / rxBase);
+            let mod = 1.0;
+            for (const h of harmonics) {
+              mod += h.amp * Math.cos(h.k * theta + h.phase);
+            }
+            mod = Math.max(0.45, Math.min(1.18, mod));
+            const nd = Math.hypot(dx / (rxBase * mod), dy / (ryBase * mod));
+            if (nd <= 1.0) {
+              solid[idx(x, y)] = 1;
+            }
+          }
+        }
+
+        // Pastikan titik pusat selalu terisi
+        solid[idx(cx, cy)] = 1;
+
+        // 1) Pertahankan hanya 1 komponen terhubung terbesar dari pusat (tanpa pulau terpisah)
+        const keep = new Uint8Array(gw * gh);
+        const q = [cx, cy];
+        keep[idx(cx, cy)] = 1;
+        let qh = 0;
+        while (qh < q.length) {
+          const x = q[qh++];
+          const y = q[qh++];
+          const nbs = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+          for (const [nx, ny] of nbs) {
+            if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+            const id = idx(nx, ny);
+            if (solid[id] && !keep[id]) {
+              keep[id] = 1;
+              q.push(nx, ny);
+            }
+          }
+        }
+
+        // 2) Flood-fill area luar dari (0,0); semua sel yang tidak terjangkau di dalam diisi solid (dijamin 0 bolong!)
+        const exterior = new Uint8Array(gw * gh);
+        const eq = [0, 0];
+        exterior[idx(0, 0)] = 1;
+        let eh = 0;
+        while (eh < eq.length) {
+          const x = eq[eh++];
+          const y = eq[eh++];
+          const nbs = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+          for (const [nx, ny] of nbs) {
+            if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+            const id = idx(nx, ny);
+            if (!keep[id] && !exterior[id]) {
+              exterior[id] = 1;
+              eq.push(nx, ny);
+            }
+          }
+        }
+
+        let minI = Infinity, maxI = -Infinity, minJ = Infinity, maxJ = -Infinity;
+        let tileCount = 0;
+        const tileSet = new Set();
+        for (let y = 0; y < gh; y++) {
+          for (let x = 0; x < gw; x++) {
+            const id = idx(x, y);
+            if (!exterior[id]) {
+              keep[id] = 1;
+              tileCount++;
+              tileSet.add(`${x - cx},${y - cy}`);
+              if (x < minI) minI = x;
+              if (x > maxI) maxI = x;
+              if (y < minJ) minJ = y;
+              if (y > maxJ) maxJ = y;
+            }
+          }
+        }
+
+        // 3) Ekstrak sisi batas terarah (clockwise mengelilingi region solid)
+        const vKey = (x, y) => `${x},${y}`;
+        const outEdges = new Map();
+        const addEdge = (x0, y0, x1, y1) => {
+          const k = vKey(x0, y0);
+          if (!outEdges.has(k)) outEdges.set(k, []);
+          outEdges.get(k).push({ x0, y0, x1, y1, used: false });
+        };
+
+        for (let y = minJ; y <= maxJ; y++) {
+          for (let x = minI; x <= maxI; x++) {
+            if (!keep[idx(x, y)]) continue;
+            if (!keep[idx(x, y - 1)]) addEdge(x, y, x + 1, y);         // atas -> kanan
+            if (!keep[idx(x + 1, y)]) addEdge(x + 1, y, x + 1, y + 1); // kanan -> bawah
+            if (!keep[idx(x, y + 1)]) addEdge(x + 1, y + 1, x, y + 1); // bawah -> kiri
+            if (!keep[idx(x - 1, y)]) addEdge(x, y + 1, x, y);         // kiri -> atas
+          }
+        }
+
+        // Pilih titik mulai paling kiri-atas
+        let startEdge = null;
+        for (const list of outEdges.values()) {
+          for (const e of list) {
+            if (!startEdge || e.y0 < startEdge.y0 || (e.y0 === startEdge.y0 && e.x0 < startEdge.x0)) {
+              startEdge = e;
+            }
+          }
+        }
+
+        // Telusuri loop tertutup tunggal
+        const rawLoop = [];
+        let curr = startEdge;
+        const maxSteps = gw * gh * 4;
+        let steps = 0;
+        while (curr && steps < maxSteps) {
+          curr.used = true;
+          rawLoop.push([curr.x0 - cx, curr.y0 - cy]);
+          if (curr.x1 === startEdge.x0 && curr.y1 === startEdge.y0) break;
+          const nextList = outEdges.get(vKey(curr.x1, curr.y1)) || [];
+          const dx = curr.x1 - curr.x0;
+          const dy = curr.y1 - curr.y0;
+          // Prioritaskan belok kanan (tetap di tepi terluar) saat ada titik temu
+          let best = null;
+          let bestScore = -999;
+          for (const cand of nextList) {
+            if (cand.used) continue;
+            const ndx = cand.x1 - cand.x0;
+            const ndy = cand.y1 - cand.y0;
+            const cross = dx * ndy - dy * ndx;
+            const dot = dx * ndx + dy * ndy;
+            let score = 0;
+            if (cross > 0) score = 3;      // belok kanan
+            else if (dot > 0) score = 2;   // lurus
+            else if (cross < 0) score = 1; // belok kiri
+            if (score > bestScore) {
+              bestScore = score;
+              best = cand;
+            }
+          }
+          curr = best;
+          steps++;
+        }
+
+        // Sederhanakan titik kolinear agar vertex bersih
+        const loop = [];
+        const n = rawLoop.length;
+        for (let i = 0; i < n; i++) {
+          const prev = rawLoop[(i - 1 + n) % n];
+          const cur = rawLoop[i];
+          const next = rawLoop[(i + 1) % n];
+          const d1x = cur[0] - prev[0], d1y = cur[1] - prev[1];
+          const d2x = next[0] - cur[0], d2y = next[1] - cur[1];
+          if (d1x * d2y !== d1y * d2x) {
+            loop.push(cur);
+          }
+        }
+
+        const wTiles = maxI - minI + 1;
+        const hTiles = maxJ - minJ + 1;
+        return {
+          loop,
+          tileSet,
+          w: wTiles,
+          h: hTiles,
+          tiles: tileCount,
+          vertices: loop.length,
+          bounds: { minI: minI - cx, maxI: maxI - cx + 1, minJ: minJ - cy, maxJ: maxJ - cy + 1 }
+        };
+      }
+
+      function fitPolygonInView(poly) {
+        if (!poly) return;
+        const { minI, maxI, minJ, maxJ } = poly.bounds;
+        const corners = [
+          [minI, minJ],
+          [maxI, minJ],
+          [maxI, maxJ],
+          [minI, maxJ]
+        ];
+        // Hitung rentang di ruang zoom = 1, ox = 0, oy = 0
+        let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
+        for (const [ci, cj] of corners) {
+          const x = (ci - cj) * HW;
+          const y = (ci + cj) * HH;
+          if (x < sxMin) sxMin = x;
+          if (x > sxMax) sxMax = x;
+          if (y < syMin) syMin = y;
+          if (y > syMax) syMax = y;
+        }
+        const pw = Math.max(1, sxMax - sxMin);
+        const ph = Math.max(1, syMax - syMin);
+        const padFactor = 0.78;
+        zoom = Math.max(MIN_ZOOM, Math.min(1.2, Math.min((vw * padFactor) / pw, (vh * padFactor) / ph)));
+        const midX = (sxMin + sxMax) * 0.5;
+        const midY = (syMin + syMax) * 0.5;
+        ox = vw * 0.5 - midX * zoom;
+        oy = vh * 0.5 - midY * zoom;
+      }
+
+      // ===== 4. Kanvas & State Interaksi =====
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const statsEl = document.getElementById('stats');
+      const btnSave = document.getElementById('btnSave');
+      const toastEl = document.getElementById('toast');
+      const minimap = document.getElementById('minimap');
+      const mmCtx = minimap.getContext('2d');
+      const btnPoly = document.getElementById('btnPoly');
+      const btnClip = document.getElementById('btnClip');
+      const btnRun = document.getElementById('btnRun');
+      const runIcon = document.getElementById('runIcon');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const btnReset = document.getElementById('btnReset');
+      const btnTheme = document.getElementById('btnTheme');
+      const themeIcon = document.getElementById('themeIcon');
+      const helpModal = document.getElementById('helpModal');
+      const btnCloseHelp = document.getElementById('btnCloseHelp');
+
+      let vw = 0;
+      let vh = 0;
+      let dpr = 1;
+      let hover = null;
+      let pointerPos = { x: -1, y: -1, inside: false };
+
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragOx0 = 0;
+      let dragOy0 = 0;
+      const activePointers = new Map();
+      let lastPinchDist = null;
+      const keysDown = new Set();
+      let lastTs = 0;
+
+      function centerOrigin() {
+        ox = Math.round(vw / 2);
+        oy = Math.round(vh / 2);
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        vw = Math.max(1, Math.round(rect.width));
+        vh = Math.max(1, Math.round(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+        if (ox === 0 && oy === 0) centerOrigin();
+        draw();
+      }
+
+      function getSandboxIsoBounds() {
+        const { minI, maxI, minJ, maxJ } = activePoly.bounds;
+        const corners = [
+          [minI, minJ],
+          [maxI, minJ],
+          [maxI, maxJ],
+          [minI, maxJ]
+        ];
+        let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+        for (const [ci, cj] of corners) {
+          const x = (ci - cj) * HW;
+          const y = (ci + cj) * HH;
+          if (x < xMin) xMin = x;
+          if (x > xMax) xMax = x;
+          if (y < yMin) yMin = y;
+          if (y > yMax) yMax = y;
+        }
+        return { xMin, xMax, yMin, yMax };
+      }
+
+      function isMapCropped() {
+        if (!activePoly) return false;
+        const b = getSandboxIsoBounds();
+        const left = ox + b.xMin * zoom;
+        const right = ox + b.xMax * zoom;
+        const top = oy + b.yMin * zoom;
+        const bottom = oy + b.yMax * zoom;
+        return left < 0 || right > vw || top < 0 || bottom > vh;
+      }
+
+      function shouldShowMinimap() {
+        if (!isSandbox || !activePoly) return false;
+        if (minimapUserMode === 'show') return true;
+        if (minimapUserMode === 'hide') return false;
+        return isMapCropped();
+      }
+
+      function drawMinimap() {
+        const show = shouldShowMinimap();
+        minimap.classList.toggle('visible', show);
+        if (!show || !activePoly) {
+          minimapTransform = null;
+          return;
+        }
+
+        const mw = 148;
+        const mh = 100;
+        const mdpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (minimap.width !== Math.round(mw * mdpr) || minimap.height !== Math.round(mh * mdpr)) {
+          minimap.width = Math.round(mw * mdpr);
+          minimap.height = Math.round(mh * mdpr);
+        }
+        mmCtx.setTransform(mdpr, 0, 0, mdpr, 0, 0);
+        mmCtx.clearRect(0, 0, mw, mh);
+
+        const b = getSandboxIsoBounds();
+        const marginPx = 48;
+        // Area dunia iso yang dapat dijangkau oleh kamera (sesuai batas clampPanToSandbox)
+        const reachW = Math.max(1, (vw - marginPx) / zoom);
+        const reachH = Math.max(1, (vh - marginPx) / zoom);
+        const rxMin = b.xMin - reachW * 0.5;
+        const rxMax = b.xMax + reachW * 0.5;
+        const ryMin = b.yMin - reachH * 0.5;
+        const ryMax = b.yMax + reachH * 0.5;
+
+        const worldW = Math.max(1, rxMax - rxMin);
+        const worldH = Math.max(1, ryMax - ryMin);
+        const scale = Math.min((mw - 10) / worldW, (mh - 10) / worldH);
+        const offX = (mw - worldW * scale) * 0.5 - rxMin * scale;
+        const offY = (mh - worldH * scale) * 0.5 - ryMin * scale;
+
+        minimapTransform = { scale, offX, offY };
+
+        const toMM = (wx, wy) => [offX + wx * scale, offY + wy * scale];
+
+        // 1) Bentuk map keseluruhan (polygon)
+        const pts = activePoly.loop;
+        mmCtx.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          const wx = (pts[k][0] - pts[k][1]) * HW;
+          const wy = (pts[k][0] + pts[k][1]) * HH;
+          const [mx, my] = toMM(wx, wy);
+          if (k === 0) mmCtx.moveTo(mx, my);
+          else mmCtx.lineTo(mx, my);
+        }
+        mmCtx.closePath();
+        mmCtx.fillStyle = theme.minimapMap;
+        mmCtx.fill();
+        mmCtx.strokeStyle = theme.minimapMapStroke;
+        mmCtx.lineWidth = 1;
+        mmCtx.stroke();
+
+        // 2) Bounding screen (viewport kamera saat ini di ruang iso)
+        const vx0 = (0 - ox) / zoom;
+        const vy0 = (0 - oy) / zoom;
+        const vx1 = (vw - ox) / zoom;
+        const vy1 = (vh - oy) / zoom;
+        const [bx0, by0] = toMM(vx0, vy0);
+        const [bx1, by1] = toMM(vx1, vy1);
+        const rw = Math.max(2, bx1 - bx0);
+        const rh = Math.max(2, by1 - by0);
+
+        mmCtx.fillStyle = theme.minimapViewFill;
+        mmCtx.fillRect(bx0, by0, rw, rh);
+        mmCtx.strokeStyle = theme.minimapView;
+        mmCtx.lineWidth = 1.25;
+        mmCtx.strokeRect(bx0, by0, rw, rh);
+      }
+
+      function panFromMinimap(e) {
+        if (!minimapTransform || !isSandbox) return;
+        const r = minimap.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        const wx = (mx - minimapTransform.offX) / minimapTransform.scale;
+        const wy = (my - minimapTransform.offY) / minimapTransform.scale;
+        ox = vw * 0.5 - wx * zoom;
+        oy = vh * 0.5 - wy * zoom;
+        clampPanToSandbox();
+        updateHover();
+        draw();
+      }
+
+      minimap.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        isMinimapDragging = true;
+        minimap.setPointerCapture(e.pointerId);
+        panFromMinimap(e);
+      });
+      minimap.addEventListener('pointermove', (e) => {
+        if (!isMinimapDragging) return;
+        e.stopPropagation();
+        panFromMinimap(e);
+      });
+      minimap.addEventListener('pointerup', () => { isMinimapDragging = false; });
+      minimap.addEventListener('pointercancel', () => { isMinimapDragging = false; });
+
+      function clampPanToSandbox() {
+        if (!isSandbox || !activePoly) return;
+        const { minI, maxI, minJ, maxJ } = activePoly.bounds;
+        const corners = [
+          [minI, minJ],
+          [maxI, minJ],
+          [maxI, maxJ],
+          [minI, maxJ]
+        ];
+        let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
+        for (const [ci, cj] of corners) {
+          const x = (ci - cj) * HW * zoom;
+          const y = (ci + cj) * HH * zoom;
+          if (x < sxMin) sxMin = x;
+          if (x > sxMax) sxMax = x;
+          if (y < syMin) syMin = y;
+          if (y > syMax) syMax = y;
+        }
+        const margin = 48;
+        const minOx = margin - sxMax;
+        const maxOx = vw - margin - sxMin;
+        const minOy = margin - syMax;
+        const maxOy = vh - margin - syMin;
+        if (minOx <= maxOx) ox = Math.max(minOx, Math.min(maxOx, ox));
+        else ox = (minOx + maxOx) * 0.5;
+        if (minOy <= maxOy) oy = Math.max(minOy, Math.min(maxOy, oy));
+        else oy = (minOy + maxOy) * 0.5;
+      }
+
+      function updateHover() {
+        if (!pointerPos.inside) {
+          hover = null;
+          return;
+        }
+        const [ti, tj] = toTile(pointerPos.x, pointerPos.y);
+        const hi = Math.floor(ti);
+        const hj = Math.floor(tj);
+        if (isSandbox && activePoly) {
+          hover = activePoly.tileSet.has(`${hi},${hj}`) ? { i: hi, j: hj } : null;
+        } else {
+          hover = { i: hi, j: hj };
+        }
+      }
+
+      // ===== 5. render-grid & polygon =====
+      function computeVisibleRange() {
+        const corners = [
+          toTile(0, 0),
+          toTile(vw, 0),
+          toTile(vw, vh),
+          toTile(0, vh)
+        ];
+        let minI = Infinity, maxI = -Infinity;
+        let minJ = Infinity, maxJ = -Infinity;
+        for (const [ci, cj] of corners) {
+          if (ci < minI) minI = ci;
+          if (ci > maxI) maxI = ci;
+          if (cj < minJ) minJ = cj;
+          if (cj > maxJ) maxJ = cj;
+        }
+        return {
+          i0: Math.floor(minI) - 1,
+          i1: Math.ceil(maxI) + 1,
+          j0: Math.floor(minJ) - 1,
+          j1: Math.ceil(maxJ) + 1
+        };
+      }
+
+      function tracePolyPath(poly) {
+        const pts = poly.loop;
+        ctx.beginPath();
+        const [sx, sy] = toScreen(pts[0][0], pts[0][1]);
+        ctx.moveTo(sx, sy);
+        for (let k = 1; k < pts.length; k++) {
+          const [px, py] = toScreen(pts[k][0], pts[k][1]);
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function draw() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, vw, vh);
+
+        const { i0, i1, j0, j1 } = computeVisibleRange();
+        const useClip = Boolean((isClipped || isSandbox) && activePoly && activePoly.loop.length > 2);
+        const step = 1;
+        const gi0 = useClip ? Math.max(i0, activePoly.bounds.minI - 1) : i0;
+        const gi1 = useClip ? Math.min(i1, activePoly.bounds.maxI + 1) : i1;
+        const gj0 = useClip ? Math.max(j0, activePoly.bounds.minJ - 1) : j0;
+        const gj1 = useClip ? Math.min(j1, activePoly.bounds.maxJ + 1) : j1;
+        const gStartI = Math.floor(gi0 / step) * step;
+        const gStartJ = Math.floor(gj0 / step) * step;
+        let lineCount = 0;
+
+        ctx.save();
+        if (useClip) {
+          tracePolyPath(activePoly);
+          ctx.clip();
+        }
+
+        // 1) Grid kontinu dengan LOD stride + satu stroke()
+        ctx.beginPath();
+        for (let i = gStartI; i <= gi1; i += step) {
+          const [x0, y0] = toScreen(i, gj0);
+          const [x1, y1] = toScreen(i, gj1);
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          lineCount++;
+        }
+        for (let j = gStartJ; j <= gj1; j += step) {
+          const [x0, y0] = toScreen(gi0, j);
+          const [x1, y1] = toScreen(gi1, j);
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          lineCount++;
+        }
+        ctx.strokeStyle = theme.gridLine;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Sumbu tipis (0,0) — disembunyikan di mode sandbox agar murni peta nativ
+        if (!isSandbox) {
+          const [ox0, oy0] = toScreen(0, 0);
+          const [axX, ayX] = toScreen(2 * step, 0);
+          const [axY, ayY] = toScreen(0, 2 * step);
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(ox0, oy0);
+          ctx.lineTo(axX, ayX);
+          ctx.strokeStyle = theme.axisX;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(ox0, oy0);
+          ctx.lineTo(axY, ayY);
+          ctx.strokeStyle = theme.axisY;
+          ctx.stroke();
+
+          ctx.fillStyle = theme.origin;
+          ctx.beginPath();
+          ctx.arc(ox0, oy0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2) Tile sorot memakai empat sudut lattice
+        if (hover) {
+          const p0 = toScreen(hover.i, hover.j);
+          const p1 = toScreen(hover.i + 1, hover.j);
+          const p2 = toScreen(hover.i + 1, hover.j + 1);
+          const p3 = toScreen(hover.i, hover.j + 1);
+          ctx.beginPath();
+          ctx.moveTo(p0[0], p0[1]);
+          ctx.lineTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
+          ctx.lineTo(p3[0], p3[1]);
+          ctx.closePath();
+          ctx.fillStyle = theme.hoverFill;
+          ctx.fill();
+          ctx.strokeStyle = theme.hoverStroke;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3) Polygon tertutup — saat klip berwarna sama dengan grid, sebelum klip biru
+        if (activePoly && activePoly.loop.length > 2) {
+          tracePolyPath(activePoly);
+          ctx.strokeStyle = useClip ? theme.gridLine : theme.polyStroke;
+          ctx.lineWidth = useClip ? 1 : 2;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+
+        // 4) Stat kecil polos di kiri bawah
+        const tileTxt = hover ? `${hover.i},${hover.j}` : '—';
+        const modeTxt = isSandbox ? ' · sandbox' : (useClip ? ' · klip' : '');
+        const polyTxt = activePoly
+          ? ` · poly ${activePoly.w}×${activePoly.h} (${activePoly.tiles} tile, ${activePoly.vertices} titik)${modeTxt}`
+          : '';
+        statsEl.textContent =
+          `tile ${tileTxt} · asal ${Math.round(ox)},${Math.round(oy)} · cull ${gi0}..${gi1},${gj0}..${gj1} · zoom ${Math.round(zoom * 100)}% · garis ${lineCount}${polyTxt}`;
+
+        // 5) Minimap (hanya di mode Run)
+        drawMinimap();
+      }
+
+      // ===== 6. Loop animasi (untuk smooth keyboard pan) =====
+      function applyKeyboardPan(dt) {
+        const speed = 0.48 * dt;
+        let moved = false;
+        if (keysDown.has('w') || keysDown.has('arrowup')) { oy += speed; moved = true; }
+        if (keysDown.has('s') || keysDown.has('arrowdown')) { oy -= speed; moved = true; }
+        if (keysDown.has('a') || keysDown.has('arrowleft')) { ox += speed; moved = true; }
+        if (keysDown.has('d') || keysDown.has('arrowright')) { ox -= speed; moved = true; }
+        if (moved) {
+          clampPanToSandbox();
+          updateHover();
+          draw();
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(ts - lastTs, 100);
+        lastTs = ts;
+        applyKeyboardPan(dt);
+        requestAnimationFrame(loop);
+      }
+
+      // ===== 7. Event interaksi =====
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      function zoomAt(factor, cx, cy) {
+        const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+        if (Math.abs(nextZoom - zoom) < 1e-6) return;
+        const [ti, tj] = toTile(cx, cy);
+        zoom = nextZoom;
+        const [nx, ny] = toScreen(ti, tj);
+        ox += cx - nx;
+        oy += cy - ny;
+        clampPanToSandbox();
+        updateHover();
+        draw();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const p = getPos(e);
+        activePointers.set(e.pointerId, p);
+        pointerPos = { x: p.x, y: p.y, inside: true };
+        if (activePointers.size === 1) {
+          isDragging = true;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          dragOx0 = ox;
+          dragOy0 = oy;
+          canvas.classList.add('is-dragging');
+        } else if (activePointers.size === 2) {
+          isDragging = false;
+          const pts = [...activePointers.values()];
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getPos(e);
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, p);
+        }
+        pointerPos = { x: p.x, y: p.y, inside: true };
+
+        if (activePointers.size === 2) {
+          const pts = [...activePointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          if (lastPinchDist && dist > 0) {
+            zoomAt(dist / lastPinchDist, midX, midY);
+          }
+          lastPinchDist = dist;
+          return;
+        }
+
+        if (isDragging) {
+          ox = dragOx0 + (e.clientX - dragStartX);
+          oy = dragOy0 + (e.clientY - dragStartY);
+          clampPanToSandbox();
+        }
+        updateHover();
+        draw();
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        isDragging = false;
+        canvas.classList.remove('is-dragging');
+        updateHover();
+        draw();
+      });
+
+      canvas.addEventListener('pointercancel', (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        isDragging = false;
+        canvas.classList.remove('is-dragging');
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        if (!isDragging && activePointers.size === 0) {
+          pointerPos.inside = false;
+          updateHover();
+          draw();
+        }
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const p = getPos(e);
+        const factor = e.deltaY < 0 ? 1.14 : (1 / 1.14);
+        zoomAt(factor, p.x, p.y);
+      }, { passive: false });
+
+      function resetView() {
+        if (isSandbox && activePoly) {
+          fitPolygonInView(activePoly);
+        } else {
+          zoom = 1;
+          centerOrigin();
+        }
+        updateHover();
+        draw();
+      }
+
+      // ===== 8. Tema (Auto / Light / Dark ikon) =====
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const THEME_MODES = ['auto', 'light', 'dark'];
+      let themeMode = 'auto';
+
+      function updateThemeIcon() {
+        if (themeMode === 'auto') {
+          themeIcon.innerHTML =
+            '<circle cx="12" cy="12" r="9"></circle>' +
+            '<path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path>';
+          btnTheme.title = 'Tema: Auto (ikuti browser)';
+        } else if (themeMode === 'light') {
+          themeIcon.innerHTML =
+            '<circle cx="12" cy="12" r="4"></circle>' +
+            '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+          btnTheme.title = 'Tema: Terang';
+        } else {
+          themeIcon.innerHTML =
+            '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+          btnTheme.title = 'Tema: Gelap';
+        }
+      }
+
+      function applyThemeMode(mode) {
+        themeMode = mode;
+        const root = document.documentElement;
+        if (mode === 'auto') root.removeAttribute('data-theme');
+        else root.setAttribute('data-theme', mode);
+        theme = readTheme();
+        updateThemeIcon();
+        if (vw > 0 && vh > 0) draw();
+      }
+
+      const onThemeChange = () => {
+        if (themeMode === 'auto') applyThemeMode('auto');
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onThemeChange);
+      else if (mq.addListener) mq.addListener(onThemeChange);
+
+      btnTheme.addEventListener('click', () => {
+        const next = THEME_MODES[(THEME_MODES.indexOf(themeMode) + 1) % THEME_MODES.length];
+        applyThemeMode(next);
+      });
+
+      // ===== 9. Tombol & Modal Bantuan (Shift + /) =====
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function exportSandboxJson() {
+        if (!activePoly) return;
+        const tiles = [];
+        for (const key of activePoly.tileSet) {
+          const parts = key.split(',');
+          tiles.push([Number(parts[0]), Number(parts[1])]);
+        }
+        const payload = {
+          tileSize: { w: TW, h: TH },
+          bounds: {
+            minI: activePoly.bounds.minI,
+            maxI: activePoly.bounds.maxI - 1,
+            minJ: activePoly.bounds.minJ,
+            maxJ: activePoly.bounds.maxJ - 1,
+            w: activePoly.w,
+            h: activePoly.h
+          },
+          count: tiles.length,
+          contour: activePoly.loop,
+          tiles
+        };
+        const jsonStr = JSON.stringify(payload);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `iso-map-${activePoly.w}x${activePoly.h}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Disimpan: iso-map-${activePoly.w}x${activePoly.h}.json (${tiles.length} tile)`);
+      }
+
+      function syncToolButtons() {
+        btnSave.classList.toggle('hidden', !isSandbox || !activePoly);
+        btnPoly.classList.toggle('hidden', isClipped || isSandbox);
+        btnClip.classList.toggle('hidden', !activePoly || isSandbox);
+        btnClip.classList.toggle('active', isClipped && !isSandbox);
+        btnClip.title = isClipped ? 'Lepas klip (kembali ke grid tak terbatas)' : 'Klip grid sesuai kontur polygon';
+
+        btnRun.classList.toggle('hidden', !isClipped && !isSandbox);
+        btnRun.classList.toggle('active', isSandbox);
+        btnRun.title = isSandbox ? 'Kembali ke mode editor klip' : 'Jalankan sandbox peta nativ terbatas';
+        runIcon.innerHTML = isSandbox
+          ? '<rect x="6" y="6" width="12" height="12" rx="1"></rect>'
+          : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+      }
+
+      btnPoly.addEventListener('click', () => {
+        activePoly = generateClosedIsoPolygon();
+        isClipped = false;
+        isSandbox = false;
+        syncToolButtons();
+        fitPolygonInView(activePoly);
+        updateHover();
+        draw();
+      });
+
+      btnClip.addEventListener('click', () => {
+        if (!activePoly) return;
+        isClipped = !isClipped;
+        isSandbox = false;
+        syncToolButtons();
+        draw();
+      });
+
+      btnRun.addEventListener('click', () => {
+        if (!activePoly) return;
+        isSandbox = !isSandbox;
+        minimapUserMode = 'auto';
+        if (isSandbox) {
+          fitPolygonInView(activePoly);
+          clampPanToSandbox();
+        }
+        syncToolButtons();
+        updateHover();
+        draw();
+      });
+
+      btnSave.addEventListener('click', exportSandboxJson);
+      btnZoomIn.addEventListener('click', () => zoomAt(1.25, vw / 2, vh / 2));
+      btnZoomOut.addEventListener('click', () => zoomAt(1 / 1.25, vw / 2, vh / 2));
+      btnReset.addEventListener('click', resetView);
+
+      function toggleHelp(force) {
+        const shouldOpen = (typeof force === 'boolean') ? force : !helpModal.classList.contains('open');
+        helpModal.classList.toggle('open', shouldOpen);
+      }
+
+      btnCloseHelp.addEventListener('click', () => toggleHelp(false));
+      helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) toggleHelp(false);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+          e.preventDefault();
+          toggleHelp();
+          return;
+        }
+        if (e.key === 'Escape') {
+          toggleHelp(false);
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (k === 'm' && isSandbox) {
+          const currentlyVisible = shouldShowMinimap();
+          minimapUserMode = currentlyVisible ? 'hide' : 'show';
+          draw();
+          return;
+        }
+        if (k === '0') {
+          resetView();
+          return;
+        }
+        if (k === '+' || k === '=') {
+          zoomAt(1.18, vw / 2, vh / 2);
+          return;
+        }
+        if (k === '-') {
+          zoomAt(1 / 1.18, vw / 2, vh / 2);
+          return;
+        }
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+          keysDown.add(k);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keysDown.delete(e.key.toLowerCase());
+      });
+
+      window.addEventListener('resize', resize);
+
+      window.onload = () => {
+        applyThemeMode('auto');
+        resize();
+        centerOrigin();
+        draw();
+        requestAnimationFrame(loop);
+      };
+    })();
   </script>
 </body>
 </html>
