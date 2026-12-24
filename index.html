@@ -108,7 +108,7 @@
       width: 100%;
       height: 100%;
       touch-action: none;
-      cursor: grab;
+      cursor: default;
     }
 
     canvas.is-dragging {
@@ -414,7 +414,8 @@
         <dt><kbd>+</kbd> / <kbd>−</kbd></dt><dd>Perbesar / perkecil</dd>
         <dt><kbd>0</kbd></dt><dd>Reset pusat &amp; zoom</dd>
         <dt>Ikon polygon</dt><dd>Buat polygon tertutup acak (≤128×128)</dd>
-        <dt>Ikon titik kiri</dt><dd>Ganti hover tile / deteksi sudut polygon (Node)</dd>
+        <dt>Ikon titik kiri</dt><dd>Mode Node: klik kiri dan tarik sudut untuk mengubah dua sisi yang bertemu</dd>
+        <dt>Pan</dt><dd>Drag dengan klik tengah mouse; layar sentuh tetap mendukung drag dan pinch</dd>
         <dt>Ikon gunting</dt><dd>Klip grid kontinu ke kontur polygon</dd>
         <dt>Ikon run</dt><dd>Sandbox peta nativ terbatas (tanpa pan jauh / hover luar)</dd>
         <dt>Ikon disket</dt><dd>Simpan JSON hanya tile yang ada di peta</dd>
@@ -734,6 +735,8 @@
       let hover = null;
       let nodeHover = null;
       let nodeHoverMode = false;
+      let nodeDragIndex = null;
+      let nodeDragPointerId = null;
       let pointerPos = { x: -1, y: -1, inside: false };
 
       let isDragging = false;
@@ -940,7 +943,7 @@
           hover = null;
           if (activePoly && activePoly.loop.length) {
             let nearest = null;
-            let nearestDistSq = 16 * 16;
+            let nearestDistSq = 18 * 18;
             for (let index = 0; index < activePoly.loop.length; index++) {
               const [i, j] = activePoly.loop[index];
               const [sx, sy] = toScreen(i, j);
@@ -955,8 +958,8 @@
             nodeHover = nearest;
           }
           if (nodeHover) {
-            nodeCursorLabel.style.left = `${Math.min(pointerPos.x + 14, Math.max(4, vw - 42))}px`;
-            nodeCursorLabel.style.top = `${Math.max(4, pointerPos.y - 25)}px`;
+            nodeCursorLabel.style.left = \`\${Math.min(pointerPos.x + 14, Math.max(4, vw - 42))}px\`;
+            nodeCursorLabel.style.top = \`\${Math.max(4, pointerPos.y - 25)}px\`;
             nodeCursorLabel.classList.add('visible');
           } else {
             nodeCursorLabel.classList.remove('visible');
@@ -969,10 +972,118 @@
         const hi = Math.floor(ti);
         const hj = Math.floor(tj);
         if (isSandbox && activePoly) {
-          hover = activePoly.tileSet.has(`${hi},${hj}`) ? { i: hi, j: hj } : null;
+          hover = activePoly.tileSet.has(\`\${hi},\${hj}\`) ? { i: hi, j: hj } : null;
         } else {
           hover = { i: hi, j: hj };
         }
+      }
+
+      function pointInPolygon(x, y, loop) {
+        let inside = false;
+        for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+          const xi = loop[i][0], yi = loop[i][1];
+          const xj = loop[j][0], yj = loop[j][1];
+          const crosses = ((yi > y) !== (yj > y)) &&
+            (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi);
+          if (crosses) inside = !inside;
+        }
+        return inside;
+      }
+
+      function orientation(a, b, c) {
+        const value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        return value === 0 ? 0 : (value > 0 ? 1 : -1);
+      }
+
+      function onSegment(a, b, p) {
+        return p[0] >= Math.min(a[0], b[0]) && p[0] <= Math.max(a[0], b[0]) &&
+          p[1] >= Math.min(a[1], b[1]) && p[1] <= Math.max(a[1], b[1]);
+      }
+
+      function segmentsIntersect(a, b, c, d) {
+        const o1 = orientation(a, b, c), o2 = orientation(a, b, d);
+        const o3 = orientation(c, d, a), o4 = orientation(c, d, b);
+        if (o1 !== o2 && o3 !== o4) return true;
+        return (o1 === 0 && onSegment(a, b, c)) ||
+          (o2 === 0 && onSegment(a, b, d)) ||
+          (o3 === 0 && onSegment(c, d, a)) ||
+          (o4 === 0 && onSegment(c, d, b));
+      }
+
+      function isSimplePolygon(loop) {
+        const n = loop.length;
+        for (let i = 0; i < n; i++) {
+          const a = loop[i], b = loop[(i + 1) % n];
+          for (let j = i + 1; j < n; j++) {
+            if (j === i || j === (i + 1) % n || (j + 1) % n === i) continue;
+            const d = loop[j], e = loop[(j + 1) % n];
+            if (segmentsIntersect(a, b, d, e)) return false;
+          }
+        }
+        return true;
+      }
+
+      function rebuildPolygonData(poly) {
+        const xs = poly.loop.map(p => p[0]);
+        const ys = poly.loop.map(p => p[1]);
+        const minI = Math.floor(Math.min(...xs));
+        const maxI = Math.ceil(Math.max(...xs));
+        const minJ = Math.floor(Math.min(...ys));
+        const maxJ = Math.ceil(Math.max(...ys));
+        if (maxI - minI > MAX_POLY_SIZE || maxJ - minJ > MAX_POLY_SIZE) return false;
+
+        const tileSet = new Set();
+        for (let j = minJ; j < maxJ; j++) {
+          for (let i = minI; i < maxI; i++) {
+            if (pointInPolygon(i + 0.5, j + 0.5, poly.loop)) tileSet.add(\`\${i},\${j}\`);
+          }
+        }
+        if (!tileSet.size) return false;
+        poly.tileSet = tileSet;
+        poly.tiles = tileSet.size;
+        poly.w = maxI - minI;
+        poly.h = maxJ - minJ;
+        poly.vertices = poly.loop.length;
+        poly.bounds = { minI, maxI, minJ, maxJ };
+        return true;
+      }
+
+      function movePolygonNode(index, worldI, worldJ) {
+        if (!activePoly || index == null) return false;
+        const nextI = Math.round(worldI);
+        const nextJ = Math.round(worldJ);
+        const old = activePoly.loop[index];
+        if (old[0] === nextI && old[1] === nextJ) return false;
+
+        const candidate = activePoly.loop.map(p => [p[0], p[1]]);
+        candidate[index] = [nextI, nextJ];
+        if (!isSimplePolygon(candidate)) return false;
+
+        const oldLoop = activePoly.loop;
+        activePoly.loop = candidate;
+        if (!rebuildPolygonData(activePoly)) {
+          activePoly.loop = oldLoop;
+          rebuildPolygonData(activePoly);
+          return false;
+        }
+        return true;
+      }
+
+      function nearestPolygonNode(x, y, radius = 18) {
+        if (!activePoly) return null;
+        let nearest = null;
+        let best = radius * radius;
+        for (let index = 0; index < activePoly.loop.length; index++) {
+          const [i, j] = activePoly.loop[index];
+          const [sx, sy] = toScreen(i, j);
+          const dx = sx - x, dy = sy - y;
+          const dist = dx * dx + dy * dy;
+          if (dist <= best) {
+            best = dist;
+            nearest = { index, i, j, x: sx, y: sy };
+          }
+        }
+        return nearest;
       }
 
       // ===== 5. render-grid & polygon =====
@@ -1180,8 +1291,32 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         const p = getPos(e);
-        activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
+
+        // Klik kiri pada node hanya untuk memilih dan mulai menarik sudut.
+        if (e.pointerType === 'mouse' && e.button === 0 && nodeHoverMode && activePoly && !isSandbox) {
+          const node = nearestPolygonNode(p.x, p.y, 18);
+          if (node) {
+            nodeDragIndex = node.index;
+            nodeDragPointerId = e.pointerId;
+            canvas.setPointerCapture(e.pointerId);
+            updateHover();
+            draw();
+            e.preventDefault();
+            return;
+          }
+        }
+
+        // Pan mouse hanya dengan tombol tengah. Touch tetap mendukung drag dan pinch.
+        const shouldPan = (e.pointerType === 'mouse' && e.button === 1) || e.pointerType === 'touch';
+        if (!shouldPan) {
+          updateHover();
+          draw();
+          return;
+        }
+
+        if (e.pointerType === 'mouse') e.preventDefault();
+        activePointers.set(e.pointerId, p);
         if (activePointers.size === 1) {
           isDragging = true;
           dragStartX = e.clientX;
@@ -1199,19 +1334,24 @@
 
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
-        if (activePointers.has(e.pointerId)) {
-          activePointers.set(e.pointerId, p);
-        }
         pointerPos = { x: p.x, y: p.y, inside: true };
+
+        if (nodeDragIndex !== null && nodeDragPointerId === e.pointerId) {
+          const [worldI, worldJ] = toTile(p.x, p.y);
+          movePolygonNode(nodeDragIndex, worldI, worldJ);
+          updateHover();
+          draw();
+          return;
+        }
+
+        if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, p);
 
         if (activePointers.size === 2) {
           const pts = [...activePointers.values()];
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
           const midX = (pts[0].x + pts[1].x) / 2;
           const midY = (pts[0].y + pts[1].y) / 2;
-          if (lastPinchDist && dist > 0) {
-            zoomAt(dist / lastPinchDist, midX, midY);
-          }
+          if (lastPinchDist && dist > 0) zoomAt(dist / lastPinchDist, midX, midY);
           lastPinchDist = dist;
           return;
         }
@@ -1227,6 +1367,10 @@
 
       canvas.addEventListener('pointerup', (e) => {
         activePointers.delete(e.pointerId);
+        if (nodeDragPointerId === e.pointerId) {
+          nodeDragIndex = null;
+          nodeDragPointerId = null;
+        }
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
         canvas.classList.remove('is-dragging');
@@ -1236,9 +1380,15 @@
 
       canvas.addEventListener('pointercancel', (e) => {
         activePointers.delete(e.pointerId);
+        if (nodeDragPointerId === e.pointerId) {
+          nodeDragIndex = null;
+          nodeDragPointerId = null;
+        }
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
         canvas.classList.remove('is-dragging');
+        updateHover();
+        draw();
       });
 
       canvas.addEventListener('pointerleave', () => {
@@ -1248,6 +1398,8 @@
           draw();
         }
       });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -1358,7 +1510,7 @@
         btnNodeMode.classList.toggle('active', nodeHoverMode);
         btnNodeMode.setAttribute('aria-pressed', String(nodeHoverMode));
         btnNodeMode.title = nodeHoverMode
-          ? 'Mode Node aktif — klik untuk kembali ke hover tile'
+          ? 'Mode Node aktif — klik kiri dan tarik sudut polygon; klik lagi untuk hover tile'
           : 'Mode hover tile — klik untuk deteksi sudut polygon (Node)';
         btnSave.classList.toggle('hidden', !isSandbox || !activePoly);
         btnPoly.classList.toggle('hidden', isClipped || isSandbox);
@@ -1379,7 +1531,7 @@
         syncToolButtons();
         updateHover();
         draw();
-        showToast(nodeHoverMode ? 'Mode Node: arahkan kursor ke sudut polygon' : 'Mode hover tile aktif');
+        showToast(nodeHoverMode ? 'Mode Node: klik kiri dan tarik sudut polygon' : 'Mode hover tile aktif');
       });
 
       btnPoly.addEventListener('click', () => {
