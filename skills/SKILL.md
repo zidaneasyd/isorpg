@@ -22,7 +22,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 |---|---|---|
 | projection | Konversi dua arah dengan skala kamera dan uji balik `1e-9` | `agents/projection.md` |
 | render-grid | Real grid kontinu `1x`, culling sudut layar, klip kontur `ctx.clip()`, dpr | `agents/render-grid.md` |
-| interaction | Pan drag/WASD, zoom kursor/pinch, ikon kanan atas, stat kiri bawah polos, modal `Shift + /`, tema netral browser | `agents/interaction.md` |
+| interaction | Pan drag/WASD, zoom kursor/pinch, ikon kanan atas, stat kiri bawah polos, modal bantuan `Shift + /`, modal catatan pembaruan `Shift + V` dengan versi awal `0.0.1`, tema netral browser | `agents/interaction.md` |
 | polygon-clip | Generator polygon tertutup ortogonal acak (maks `128x128`, tanpa bolong) dan tombol gunting klip | `agents/polygon-clip.md` |
 | sandbox-minimap | Tombol Run mode sandbox terbatas, ekspor JSON hanya tile yang ada, minimap tanpa border (`M` / auto-show) | `agents/sandbox-minimap.md` |
 | sprite | Opsional: bake frame idle pixel art 1 piksel/sel atau aset eksternal mengikuti skala kamera | `agents/sprite.md` |
@@ -39,6 +39,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 
 - Bidang default tidak terbatas dengan real grid `1x` penuh tanpa garis ganda.
 - Tema mengikuti `prefers-color-scheme` dengan warna gelap abu-abu netral khas browser.
-- UI bersih: stat kecil polos di kiri bawah tanpa kartu, ikon kontrol di kanan atas, bantuan di modal `Shift + /`.
+- UI bersih: stat kecil polos di kiri bawah tanpa kartu, ikon kontrol di kanan atas, bantuan di modal `Shift + /`, dan catatan pembaruan di modal `Shift + V`.
+- Riwayat pembaruan dimulai dari versi `0.0.1`; setiap patch berikutnya menambahkan entri versi baru tanpa menghapus riwayat sebelumnya.
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
 - Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
