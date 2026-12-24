@@ -958,8 +958,8 @@
             nodeHover = nearest;
           }
           if (nodeHover) {
-            nodeCursorLabel.style.left = \`\${Math.min(pointerPos.x + 14, Math.max(4, vw - 42))}px\`;
-            nodeCursorLabel.style.top = \`\${Math.max(4, pointerPos.y - 25)}px\`;
+            nodeCursorLabel.style.left = `${Math.min(pointerPos.x + 14, Math.max(4, vw - 42))}px`;
+            nodeCursorLabel.style.top = `${Math.max(4, pointerPos.y - 25)}px`;
             nodeCursorLabel.classList.add('visible');
           } else {
             nodeCursorLabel.classList.remove('visible');
@@ -972,7 +972,7 @@
         const hi = Math.floor(ti);
         const hj = Math.floor(tj);
         if (isSandbox && activePoly) {
-          hover = activePoly.tileSet.has(\`\${hi},\${hj}\`) ? { i: hi, j: hj } : null;
+          hover = activePoly.tileSet.has(`${hi},${hj}`) ? { i: hi, j: hj } : null;
         } else {
           hover = { i: hi, j: hj };
         }
@@ -1035,7 +1035,7 @@
         const tileSet = new Set();
         for (let j = minJ; j < maxJ; j++) {
           for (let i = minI; i < maxI; i++) {
-            if (pointInPolygon(i + 0.5, j + 0.5, poly.loop)) tileSet.add(\`\${i},\${j}\`);
+            if (pointInPolygon(i + 0.5, j + 0.5, poly.loop)) tileSet.add(`${i},${j}`);
           }
         }
         if (!tileSet.size) return false;
