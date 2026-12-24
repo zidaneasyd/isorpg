@@ -9,7 +9,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 
 ## Konvensi (wajib dibagikan ke semua agen)
 
-- Tile `TW x TH` piksel, contoh `64x32`. `HW = TW / 2`, `HH = TH / 2`.
+- Ukuran tile eksperimen saat ini `128x64` piksel (`TW = 128`, `TH = 64`). `HW = TW / 2`, `HH = TH / 2`. Ukuran ini tetap satu tile lattice; bukan dua tile atau perubahan jumlah koordinat.
 - Skala kamera `zoom` diterapkan langsung pada proyeksi sudut lattice `(i, j)`:
   `x = ox + (i - j) * HW * zoom`, `y = oy + (i + j) * HH * zoom`.
 - Tile `(i, j)` dibatasi empat sudut `(i, j)`, `(i+1, j)`, `(i+1, j+1)`, `(i, j+1)`. Pusat = `toScreen(i + 0.5, j + 0.5)`.
