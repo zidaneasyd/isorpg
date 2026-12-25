@@ -3,6 +3,17 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.18",
+      "date": "2026-12-25",
+      "updatedAt": "2026-12-25T14:49:00+07:00",
+      "title": "Extrude mengikuti arah tarikan pointer",
+      "changes": [
+        "Kedua node ujung ruas terpilih bergerak mengikuti vektor drag pointer, bukan hanya sepanjang normal sisi.",
+        "Node samping tetap; ruas sambungan dibentuk otomatis dan node yang menjadi segaris disederhanakan.",
+        "Kontur yang berpotongan atau memiliki luas nol ditolak, lalu tileSet dan bounds dihitung ulang dari geometri baru."
+      ]
+    },
+    {
       "version": "0.0.17",
       "date": "2026-12-25",
       "updatedAt": "2026-12-25T13:20:00+07:00",
