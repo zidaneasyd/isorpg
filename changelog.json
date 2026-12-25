@@ -3,13 +3,13 @@
   "formatVersion": 1,
   "releases": [
     {
-      "version": "0.0.14",
+      "version": "0.0.15",
       "date": "2026-12-25",
-      "updatedAt": "2026-12-25T09:02:36+07:00",
-      "title": "Resize seleksi tile dengan gizmo isometrik",
+      "updatedAt": "2026-12-25T14:00:00+07:00",
+      "title": "Extrude kontur polygon dari area seleksi",
       "changes": [
-        "Seleksi tile menampilkan empat handle panah isometrik pada sisi bidang terpilih.",
-        "Tarik panah pada sumbu I atau J untuk memperpanjang dan memendekkan area seleksi; perubahan tetap dibatasi tile hasil clip polygon."
+        "Seleksi area menampilkan satu gizmo panah pada sisi kontur terluar yang bersinggungan dan paling dekat dengan area seleksi.",
+        "Tarik panah sepanjang normal sisi untuk menggeser kontur polygon sebenarnya; geometri bidang dan tile hasil clipping dibangun ulang."
       ]
     },
     {
