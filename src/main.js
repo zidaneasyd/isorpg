@@ -123,6 +123,7 @@ import releaseNotes from '../changelog.json';
       let middlePanStartY = 0;
       let middlePanOriginX = 0;
       let middlePanOriginY = 0;
+      let middlePanMoved = false;
       let pointerPos = { x: -1, y: -1, inside: false };
 
       let isDragging = false;
@@ -655,14 +656,8 @@ import releaseNotes from '../changelog.json';
       canvas.addEventListener('pointerdown', (e) => {
         if (e.button === 1) {
           e.preventDefault();
-          const now = performance.now();
-          if (now - lastMiddleClickAt <= 360) {
-            lastMiddleClickAt = 0;
-            resetView();
-            return;
-          }
-          lastMiddleClickAt = now;
           middlePanPointerId = e.pointerId;
+          middlePanMoved = false;
           middlePanStartX = e.clientX;
           middlePanStartY = e.clientY;
           middlePanOriginX = ox;
@@ -708,6 +703,7 @@ import releaseNotes from '../changelog.json';
         const p = getPos(e);
         if (middlePanPointerId === e.pointerId) {
           pointerPos = { x: p.x, y: p.y, inside: true };
+          if (Math.hypot(e.clientX - middlePanStartX, e.clientY - middlePanStartY) > 3) middlePanMoved = true;
           ox = middlePanOriginX + (e.clientX - middlePanStartX);
           oy = middlePanOriginY + (e.clientY - middlePanStartY);
           clampPanToSandbox();
@@ -753,6 +749,17 @@ import releaseNotes from '../changelog.json';
         if (middlePanPointerId === e.pointerId) {
           middlePanPointerId = null;
           canvas.classList.remove('is-dragging');
+          if (!middlePanMoved) {
+            const now = performance.now();
+            if (now - lastMiddleClickAt <= 360) {
+              lastMiddleClickAt = 0;
+              resetView();
+              return;
+            }
+            lastMiddleClickAt = now;
+          } else {
+            lastMiddleClickAt = 0;
+          }
           updateHover();
           draw();
           return;
@@ -1004,10 +1011,13 @@ import releaseNotes from '../changelog.json';
           head.append(title, version);
           section.appendChild(head);
 
-          if (release.date) {
+          const releaseTime = release.updatedAt
+            ? new Date(release.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+            : (release.time ? String(release.time) : '');
+          if (release.date || releaseTime) {
             const date = document.createElement('p');
             date.className = 'release-date';
-            date.textContent = String(release.date);
+            date.textContent = [release.date, releaseTime].filter(Boolean).join(' · ');
             section.appendChild(date);
           }
 
