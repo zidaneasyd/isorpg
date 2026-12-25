@@ -9,23 +9,26 @@ Editor grid isometrik 2:1 dengan sumber modular dan keluaran HTML tunggal.
 - `npm run dev:workers` — membangun aplikasi, lalu menjalankannya melalui Cloudflare Workers runtime lokal.
 - `npm run build` — menghasilkan `dist/index.html` tunggal.
 - `npm run preview` — melihat hasil build melalui Vite.
-- `npm run deploy:workers` — membangun aplikasi dan deploy ke Cloudflare Workers.
-- `npm test` — build, pemeriksaan konfigurasi/artefak, dan browser test.
+- `npm run deploy:workers` — membangun aplikasi lalu menjalankan `wrangler deploy`.
+- `npm test` — build, pemeriksaan artefak/config, dan browser test.
 
-## Cloudflare Workers Static Assets
+## Cloudflare Workers Builds
 
-Proyek ini menggunakan Workers Static Assets tanpa Worker script khusus. Konfigurasi `wrangler.jsonc` menunjuk ke `./dist`, yaitu direktori keluaran Vite. Wrangler menyajikan `dist/index.html` sebagai halaman utama.
+Proyek ini menggunakan Workers Static Assets tanpa Worker script khusus. `wrangler.jsonc` menunjuk ke `./dist`, yaitu direktori keluaran Vite. Wrangler menyajikan `dist/index.html` sebagai halaman utama.
 
-Untuk pengembangan lokal melalui runtime Cloudflare, jalankan `npm run dev:workers`. Perintah tersebut membangun ulang HTML sebelum memulai `wrangler dev`. Untuk hot reload selama mengedit sumber, gunakan `npm run dev` (Vite).
-
-Untuk deploy dari terminal, autentikasi sekali dengan `npx wrangler login`, lalu jalankan `npm run deploy:workers`.
-
-Jika repo dihubungkan melalui Cloudflare Workers Builds, gunakan:
+Untuk menghubungkan repo di Cloudflare Workers Builds, gunakan:
+- Repository/branch: `zidaneasyd/isorpg` / `feature/modular-build-pipeline`.
 - Root directory: `/` (root repository).
-- Build command: `npm run build`.
-- Deploy command: `npx wrangler deploy`.
+- Build command: kosongkan.
+- Deploy command: `npm run deploy:workers`.
 
-Jangan arahkan konfigurasi asset ke root repository atau `src`; hanya artefak produksi di `dist` yang perlu disajikan.
+Perintah deploy tersebut menjalankan `npm run build` sebelum `wrangler deploy`, sehingga `dist` dibuat di dalam build job yang sama dan tidak bergantung pada build command terpisah di dashboard. Jika Build command tetap diisi `npm run build`, gunakan Deploy command `npx wrangler deploy` agar build tidak dijalankan dua kali.
+
+Nama Worker di Cloudflare harus sama persis dengan nilai `name` pada `wrangler.jsonc`, yaitu `isorpg`. Jika nama Worker Cloudflare berbeda, samakan salah satunya sebelum menjalankan build.
+
+Untuk pengembangan lokal melalui runtime Cloudflare, jalankan `npm run dev:workers`. Perubahan sumber perlu dibuild ulang sebelum disajikan oleh Wrangler. Untuk hot reload selama mengedit sumber, gunakan `npm run dev` (Vite).
+
+Untuk deploy manual dari terminal, autentikasi sekali dengan `npx wrangler login`, lalu jalankan `npm run deploy:workers`.
 
 ## Keluaran standalone
 

@@ -26,22 +26,42 @@ jobs:
         run: npm test
       - name: Smoke test Cloudflare Workers runtime
         run: |
-          npx wrangler dev --port 8787 > /tmp/wrangler-dev.log 2>&1 &
+          npx wrangler dev --ip 127.0.0.1 --port 8787 > /tmp/wrangler-dev.log 2>&1 &
           wrangler_pid=$!
           trap 'kill "$wrangler_pid" 2>/dev/null || true' EXIT
+
+          http_code="000"
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8787/ -o /tmp/workers-index.html; then
+            http_code=$(curl --silent --show-error --output /tmp/workers-index.html --write-out '%{http_code}' http://127.0.0.1:8787/ 2>/tmp/workers-curl.log || true)
+            if [ "$http_code" = "200" ]; then
               break
             fi
             if ! kill -0 "$wrangler_pid" 2>/dev/null; then
+              echo "wrangler dev exited before serving the page (HTTP ${http_code})."
               cat /tmp/wrangler-dev.log
+              cat /tmp/workers-curl.log
               exit 1
             fi
             sleep 1
           done
-          test -s /tmp/workers-index.html
-          grep -q '<title>Grid Isometrik 2:1 — Polygon Generator</title>' /tmp/workers-index.html
-          grep -q 'id="scene"' /tmp/workers-index.html
+
+          if [ "$http_code" != "200" ]; then
+            echo "Expected HTTP 200 from Workers dev, received ${http_code}."
+            cat /tmp/wrangler-dev.log
+            cat /tmp/workers-curl.log
+            exit 1
+          fi
+
+          grep -q '<title>' /tmp/workers-index.html || {
+            echo "Workers dev returned HTML without a title element."
+            head -c 2000 /tmp/workers-index.html
+            exit 1
+          }
+          grep -q 'id="scene"' /tmp/workers-index.html || {
+            echo "Workers dev did not return the isorpg editor shell."
+            head -c 2000 /tmp/workers-index.html
+            exit 1
+          }
       - name: Upload standalone HTML
         uses: actions/upload-artifact@v4
         with:

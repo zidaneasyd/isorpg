@@ -3,6 +3,16 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.6",
+      "date": "2026-12-25",
+      "title": "Penyempurnaan verifikasi Workers Builds",
+      "changes": [
+        "Smoke test Workers tidak lagi bergantung pada tanda baca judul halaman dan menampilkan log Wrangler saat server gagal.",
+        "Deploy command Workers Builds menjalankan build Vite sebelum deploy agar direktori dist selalu tersedia.",
+        "Perbarui panduan dan tes untuk alur deploy Workers Builds."
+      ]
+    },
+    {
       "version": "0.0.5",
       "date": "2026-12-25",
       "title": "Integrasi Cloudflare Workers Static Assets",

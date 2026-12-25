@@ -14,7 +14,7 @@ test('production build is a single HTML file with inline CSS and JavaScript', as
   assert.doesNotMatch(html, /<script[^>]+src=/i, 'tidak boleh ada file JavaScript pendamping');
   assert.doesNotMatch(html, /href=["'](?:\.\/)?assets\//i, 'tidak boleh ada aset lokal eksternal');
   assert.doesNotMatch(html, /fetch\(['"]\.\/changelog\.json/i, 'changelog tidak boleh diminta dari file terpisah');
-  assert.match(html, /0\.0\.5/, 'data changelog terbaru harus ikut terbundel');
+  assert.match(html, /0\.0\.6/, 'data changelog terbaru harus ikut terbundel');
 });
 
 test('source entry uses relative paths for GitHub Pages project subpaths', async () => {
@@ -32,7 +32,7 @@ test('Cloudflare Workers Static Assets serves the Vite production directory', as
   assert.equal(config.main, undefined, 'static-only Worker tidak membutuhkan entry script');
 });
 
-test('package scripts expose Cloudflare Workers dev and deploy commands', async () => {
+test('package scripts expose Cloudflare Workers build-and-deploy command', async () => {
   const packageJson = JSON.parse(await readFile(resolve('package.json'), 'utf8'));
   assert.equal(packageJson.scripts['dev:workers'], 'npm run build && wrangler dev');
   assert.equal(packageJson.scripts['deploy:workers'], 'npm run build && wrangler deploy');

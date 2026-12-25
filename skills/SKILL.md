@@ -41,7 +41,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 - Tema mengikuti `prefers-color-scheme` dengan warna gelap abu-abu netral khas browser.
 - UI bersih: stat kecil polos di kiri bawah tanpa kartu, ikon kontrol di kanan atas, bantuan di modal `Shift + /`, dan catatan pembaruan di modal `Shift + V`.
 - Riwayat pembaruan bersumber tunggal dari `changelog.json`; modal `Shift + V` wajib mengambil dan merender file tersebut, bukan menyimpan daftar versi statis di HTML.
-- Setiap perubahan fitur/perilaku yang di-commit wajib dicatat sebagai entri baru di `changelog.json`. Gunakan urutan versi SemVer, mulai dari `0.0.1`; naikkan nomor patch untuk perubahan kecil berikutnya (mis. `0.0.2`), dan pertahankan seluruh entri lama.
+- Setiap perubahan fitur/perilaku yang di-commit wajib dicatat sebagai entri baru di `changelog.json`. Gunakan urutan versi SemVer, mulai dari `0.0.1`; naikkan nomor patch untuk perubahan kecil berikutnya, dan pertahankan seluruh entri lama.
 - Struktur JSON: objek root berisi `project`, `formatVersion`, dan array `releases`; setiap rilis memiliki `version`, `date`, `title`, dan array string `changes`. Entri terbaru diletakkan paling atas.
 - Sebelum commit perubahan, perbarui kode, skill bila konvensi berubah, dan `changelog.json` secara konsisten. Modal harus menangani status loading, format JSON tidak valid, serta kegagalan fetch tanpa merusak halaman.
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
@@ -56,6 +56,7 @@ Struktur sumber saat ini:
 - `src/core/projection.js`: modul murni proyeksi 2:1. Gunakan `createProjection({ tileWidth, tileHeight, getCamera })`; jangan membuat state kamera kedua.
 - `src/features/polygon/generator.js`: generator polygon tertutup mandiri. Ukuran maksimum diberikan sebagai argumen; jangan membaca variabel global aplikasi.
 - `changelog.json`: data versi diimpor dari entry point agar ikut masuk ke build standalone.
+- `wrangler.jsonc`: konfigurasi Cloudflare Workers Static Assets; `assets.directory` menunjuk ke `./dist` dan tidak memakai Worker entry script.
 
 ### Tahapan ekstraksi berikutnya
 
@@ -67,12 +68,15 @@ Struktur sumber saat ini:
 
 ### Build dan pengujian wajib
 
-- Toolchain: Vite + `vite-plugin-singlefile`.
-- `npm run dev`: server pengembangan Vite.
+- Toolchain: Vite + `vite-plugin-singlefile` + Wrangler.
+- `npm run dev`: server pengembangan Vite dengan hot reload.
 - `npm run build`: harus menghasilkan hanya `dist/index.html`, dengan CSS dan JavaScript inline.
-- `npm test`: build, verifikasi artefak tunggal, dan tes browser Playwright termasuk membuka hasil build melalui `file://`.
-- GitHub Actions menjalankan tes dan mengunggah `dist/index.html` sebagai artifact.
-- Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai. Catat kegagalan dan perbaiki sebelum melanjutkan.
+- `npm run dev:workers`: membangun output Vite lalu menjalankan `wrangler dev`.
+- `npm run deploy:workers`: wajib membangun output Vite sebelum `wrangler deploy`.
+- `npm test`: build, verifikasi artefak tunggal, tes browser Playwright termasuk membuka hasil build melalui `file://`, dan smoke test Workers runtime di CI.
+- Cloudflare Workers Builds: root directory `/`, kosongkan Build command, dan gunakan Deploy command `npm run deploy:workers`. Jika Build command diisi `npm run build`, Deploy command bisa memakai `npx wrangler deploy` sebagai pengganti agar build tidak berulang.
+- Nama Worker di Cloudflare harus sama persis dengan `name` di `wrangler.jsonc` (`isorpg`).
+- Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai. Diagnostik smoke test harus mencetak log Wrangler dan status HTTP saat gagal.
 - Font Inter dari Google Fonts masih bersifat opsional; fallback sistem menjaga aplikasi tetap dapat dibuka offline.
 
 ### Kompatibilitas GitHub Pages project site
@@ -81,13 +85,3 @@ Struktur sumber saat ini:
 - Repository Pages umumnya disajikan pada subpath nama repository. Path absolut dari root domain dapat menunjuk ke lokasi yang salah.
 - Pertahankan `base: './'` di Vite untuk keluaran yang dapat dipindah dan dibuka dari subpath.
 - Tes harus memeriksa path sumber relatif selain memeriksa hasil single-file.
-
-### Cloudflare Workers Static Assets
-
-- `wrangler.jsonc` di root repository adalah konfigurasi deployment. `assets.directory` harus tetap menunjuk ke `./dist`, bukan ke root repository atau `src`.
-- Proyek ini adalah static-assets-only Worker; jangan menambahkan `main` atau Worker entry script kecuali aplikasi benar-benar membutuhkan endpoint server.
-- `npm run dev` tetap menjalankan Vite dengan hot reload.
-- `npm run dev:workers` membangun `dist/index.html` terlebih dahulu lalu menjalankan `wrangler dev` untuk memeriksa perilaku pada runtime Cloudflare lokal. Perubahan sumber perlu dibuild ulang sebelum disajikan oleh Wrangler.
-- `npm run deploy:workers` membangun hasil produksi lalu menjalankan `wrangler deploy`.
-- Cloudflare Workers Builds harus memakai root repository, build command `npm run build`, dan deploy command `npx wrangler deploy`.
-- CI harus menjalankan smoke test `wrangler dev` dan memastikan root URL mengembalikan halaman editor, bukan hanya menguji Vite preview.
