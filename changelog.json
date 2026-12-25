@@ -3,6 +3,16 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.10",
+      "date": "2026-12-25",
+      "title": "Seleksi tile dengan drag isometrik",
+      "changes": [
+        "Tombol seleksi tersedia setelah polygon dibuat dan memilih tile hanya dari area valid polygon.",
+        "Marquee drag menguji irisan bounding diamond empat sudut setiap tile dalam ruang layar, tetap akurat saat kamera di-zoom atau dipan.",
+        "Tile terpilih diberi sorotan tersendiri dan jumlah seleksi ditampilkan pada statistik."
+      ]
+    },
+    {
       "version": "0.0.9",
       "date": "2026-12-25",
       "title": "Perbaikan routing server lokal",
