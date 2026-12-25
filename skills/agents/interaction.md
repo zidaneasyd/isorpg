@@ -11,3 +11,5 @@ Tujuan: kontrol kamera halus, UI minimalis font Inter, dan tema otomatis browser
   - Kiri atas: ikon disket simpan JSON (hanya muncul di mode Run).
   - Bantuan: tanpa footer deskripsi; buka/tutup modal pintasan dengan `Shift + /` (`?`), tutup dengan `Esc` atau klik di luar modal.
 - Tema: gunakan `<meta name="color-scheme" content="light dark">` dan token CSS. Warna gelap memakai abu-abu netral khas dark mode browser (`#131314`), bukan biru slate pekat. Pantau `matchMedia('(prefers-color-scheme: dark)')` untuk gambar ulang otomatis.
+
+- Seleksi tile polygon: tombol seleksi hanya tersedia setelah polygon dibuat dan di luar mode Run. Drag kiri membuat marquee layar; kandidat dibatasi oleh `activePoly.tileSet` dan diuji terhadap diamond empat sudut tile di ruang layar (SAT), bukan kotak grid axis-aligned. Drag mengganti himpunan seleksi; pan tetap memakai interaksi kamera normal saat mode seleksi mati.
