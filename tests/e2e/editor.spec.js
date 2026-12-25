@@ -67,6 +67,29 @@ test('drag selection uses an isometric parallelogram and selects only polygon ti
   await expect(select).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('middle-button drag pans and double middle click resets sandbox to origin at 100%', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 720 });
+  await page.goto('/');
+  await page.locator('#btnPoly').click();
+  await page.locator('#btnClip').click();
+  await page.locator('#btnRun').click();
+
+  const canvas = page.locator('#scene');
+  const box = await canvas.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(x + 90, y + 55, { steps: 4 });
+  await page.mouse.up({ button: 'middle' });
+  await expect(page.locator('#stats')).not.toContainText('asal 500,360');
+
+  await page.mouse.click(x, y, { button: 'middle', clickCount: 2, delay: 80 });
+  await expect(page.locator('#stats')).toContainText('asal 500,360');
+  await expect(page.locator('#stats')).toContainText('zoom 100%');
+});
+
 test('drag selection is unavailable before polygon generation and in Run mode', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#btnSelect')).toHaveClass(/hidden/);
