@@ -14,7 +14,7 @@ test('production build is a single HTML file with inline CSS and JavaScript', as
   assert.doesNotMatch(html, /<script[^>]+src=/i, 'tidak boleh ada file JavaScript pendamping');
   assert.doesNotMatch(html, /href=["'](?:\.\/)?assets\//i, 'tidak boleh ada aset lokal eksternal');
   assert.doesNotMatch(html, /fetch\(["']\.\/changelog\.json/i, 'changelog tidak boleh diminta dari file terpisah');
-  assert.match(html, /0\.0\.7/, 'data changelog terbaru harus ikut terbundel');
+  assert.match(html, /0\.0\.8/, 'data changelog terbaru harus ikut terbundel');
 });
 
 test('source entry uses portable relative paths for local serving', async () => {
