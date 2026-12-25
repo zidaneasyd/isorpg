@@ -637,7 +637,7 @@ import releaseNotes from '../changelog.json';
         activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
         if (e.button === 0 && selectionMode && activePoly && !isSandbox && activePointers.size === 1) {
-          const [startI, startJ] = toTile(p.x, p.y);\n          selectionDrag = { startX: p.x, startY: p.y, startI, startJ, x: p.x, y: p.y };
+          selectionDrag = { startX: p.x, startY: p.y, x: p.x, y: p.y };
           isDragging = false;
           canvas.classList.add('is-selecting');
           canvas.setPointerCapture(e.pointerId);
