@@ -45,6 +45,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 - Struktur JSON: objek root berisi `project`, `formatVersion`, dan array `releases`; setiap rilis memiliki `version`, `date`, `title`, dan array string `changes`. Entri terbaru diletakkan paling atas.
 - Sebelum commit perubahan, perbarui kode, skill bila konvensi berubah, dan `changelog.json` secara konsisten. Modal harus menangani status loading, format JSON tidak valid, serta kegagalan fetch tanpa merusak halaman.
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
+- Mode seleksi tile hanya aktif setelah polygon dibuat dan di luar mode Run; marquee drag memilih tile valid polygon berdasarkan irisan bounding diamond isometrik, bukan bounding box grid biasa.
 - Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
 
 ## Struktur modular dan build (mulai versi 0.0.3)
