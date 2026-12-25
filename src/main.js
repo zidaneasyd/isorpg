@@ -740,6 +740,7 @@ import releaseNotes from '../changelog.json';
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
         if (extrudeDrag && extrudeDrag.pointerId === e.pointerId) {
+          pointerPos = { x: p.x, y: p.y, inside: true };
           const current = toTile(p.x, p.y);
           const delta = Math.round(
             (current[0] - extrudeDrag.startTile[0]) * extrudeDrag.nx +
