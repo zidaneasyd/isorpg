@@ -3,6 +3,17 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.16",
+      "date": "2026-12-25",
+      "updatedAt": "2026-12-25T14:30:00+07:00",
+      "title": "Extrude langsung dari garis kontur terluar",
+      "changes": [
+        "Sistem seleksi tile dan tombol seleksinya dihapus untuk eksperimen manipulasi kontur langsung.",
+        "Garis kontur terluar dapat dipilih langsung dengan pointer lalu ditarik keluar; tile pada tepi mengikuti bentuk polygon.",
+        "Stroke kontur tambahan dinonaktifkan saat garis grid terklip sudah membentuk batas yang sama agar tidak muncul garis rangkap."
+      ]
+    },
+    {
       "version": "0.0.15",
       "date": "2026-12-25",
       "updatedAt": "2026-12-25T14:00:00+07:00",
