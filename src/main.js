@@ -498,14 +498,21 @@ import releaseNotes from '../changelog.json';
       function hitContourExtrudeHandle(x, y) {
         const handle = getContourExtrudeHandle();
         if (!handle) return null;
-        return Math.hypot(x - handle.point[0], y - handle.point[1]) <= Math.max(15, 19 * zoom) ? handle : null;
+        const vx = (handle.nx - handle.ny) * HW * zoom;
+        const vy = (handle.nx + handle.ny) * HH * zoom;
+        const mag = Math.hypot(vx, vy) || 1;
+        const ex = handle.point[0] + (vx / mag) * Math.max(24, 32 * zoom);
+        const ey = handle.point[1] + (vy / mag) * Math.max(24, 32 * zoom);
+        const dx = ex - handle.point[0], dy = ey - handle.point[1];
+        const t = Math.max(0, Math.min(1, ((x - handle.point[0]) * dx + (y - handle.point[1]) * dy) / (dx * dx + dy * dy)));
+        const distance = Math.hypot(x - (handle.point[0] + t * dx), y - (handle.point[1] + t * dy));
+        return distance <= Math.max(12, 10 * zoom) ? handle : null;
       }
 
       function drawSelectionGizmo() {
         const handle = getContourExtrudeHandle();
         if (!handle || selectionDrag || isSandbox) return;
         const [x, y] = handle.point;
-        const [tx, ty] = toScreen(handle.point[0] === undefined ? 0 : 0, 0);
         const normalScreenX = (handle.nx - handle.ny) * HW * zoom;
         const normalScreenY = (handle.nx + handle.ny) * HH * zoom;
         const mag = Math.hypot(normalScreenX, normalScreenY) || 1;
