@@ -22,7 +22,7 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 |---|---|---|
 | projection | Konversi dua arah dengan skala kamera dan uji balik `1e-9` | `agents/projection.md` |
 | render-grid | Real grid kontinu `1x`, culling sudut layar, klip kontur `ctx.clip()`, dpr | `agents/render-grid.md` |
-| interaction | Pan drag/WASD, zoom kursor/pinch, ikon kanan atas, stat kiri bawah polos, modal bantuan `Shift + /`, modal catatan pembaruan `Shift + V` dengan versi awal `0.0.1`, tema netral browser | `agents/interaction.md` |
+| interaction | Pan drag/WASD, zoom kursor/pinch, ikon kanan atas, stat kiri bawah polos, modal bantuan `Shift + /`, modal catatan pembaruan `Shift + V` yang membaca `changelog.json`, tema netral browser | `agents/interaction.md` |
 | polygon-clip | Generator polygon tertutup ortogonal acak (maks `128x128`, tanpa bolong) dan tombol gunting klip | `agents/polygon-clip.md` |
 | sandbox-minimap | Tombol Run mode sandbox terbatas, ekspor JSON hanya tile yang ada, minimap tanpa border (`M` / auto-show) | `agents/sandbox-minimap.md` |
 | sprite | Opsional: bake frame idle pixel art 1 piksel/sel atau aset eksternal mengikuti skala kamera | `agents/sprite.md` |
@@ -40,6 +40,9 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 - Bidang default tidak terbatas dengan real grid `1x` penuh tanpa garis ganda.
 - Tema mengikuti `prefers-color-scheme` dengan warna gelap abu-abu netral khas browser.
 - UI bersih: stat kecil polos di kiri bawah tanpa kartu, ikon kontrol di kanan atas, bantuan di modal `Shift + /`, dan catatan pembaruan di modal `Shift + V`.
-- Riwayat pembaruan dimulai dari versi `0.0.1`; setiap patch berikutnya menambahkan entri versi baru tanpa menghapus riwayat sebelumnya.
+- Riwayat pembaruan bersumber tunggal dari `changelog.json`; modal `Shift + V` wajib mengambil dan merender file tersebut, bukan menyimpan daftar versi statis di HTML.
+- Setiap perubahan fitur/perilaku yang di-commit wajib dicatat sebagai entri baru di `changelog.json`. Gunakan urutan versi SemVer, mulai dari `0.0.1`; naikkan nomor patch untuk perubahan kecil berikutnya (mis. `0.0.2`), dan pertahankan seluruh entri lama.
+- Struktur JSON: objek root berisi `project`, `formatVersion`, dan array `releases`; setiap rilis memiliki `version`, `date`, `title`, dan array string `changes`. Entri terbaru diletakkan paling atas.
+- Sebelum commit perubahan, perbarui kode, skill bila konvensi berubah, dan `changelog.json` secara konsisten. Modal harus menangani status loading, format JSON tidak valid, serta kegagalan fetch tanpa merusak halaman.
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
 - Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
