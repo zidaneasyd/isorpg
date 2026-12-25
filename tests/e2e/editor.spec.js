@@ -48,6 +48,45 @@ test('polygon can be generated, clipped, and run in sandbox', async ({ page }) =
   await expect(page.locator('#btnRun')).toHaveClass(/active/);
 });
 
+test('drag selection selects only polygon tiles using isometric tile bounds', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 720 });
+  await page.goto('/');
+  await page.locator('#btnPoly').click();
+  const select = page.locator('#btnSelect');
+  await expect(select).toBeVisible();
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  await select.click();
+  await expect(select).toHaveAttribute('aria-pressed', 'true');
+
+  const canvas = page.locator('#scene');
+  await canvas.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, pointerId: 41, pointerType: 'mouse', button: 0,
+      clientX: rect.left + 1, clientY: rect.top + 1
+    }));
+    el.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerId: 41, pointerType: 'mouse',
+      clientX: rect.right - 1, clientY: rect.bottom - 1
+    }));
+    el.dispatchEvent(new PointerEvent('pointerup', {
+      bubbles: true, pointerId: 41, pointerType: 'mouse', button: 0,
+      clientX: rect.right - 1, clientY: rect.bottom - 1
+    }));
+  });
+  await expect(page.locator('#stats')).toContainText(/terpilih [1-9]/);
+  await expect(select).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('drag selection is unavailable before polygon generation and in Run mode', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#btnSelect')).toHaveClass(/hidden/);
+  await page.locator('#btnPoly').click();
+  await page.locator('#btnClip').click();
+  await page.locator('#btnRun').click();
+  await expect(page.locator('#btnSelect')).toHaveClass(/hidden/);
+});
+
 test('release notes are bundled and open with Shift+V', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Shift+v');
