@@ -3,9 +3,19 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.13",
+      "date": "2026-12-25",
+      "updatedAt": "2026-12-25T08:59:30+07:00",
+      "title": "Samakan warna marquee dan standarkan waktu WIB",
+      "changes": [
+        "Warna fill dan garis bounding area drag selection disamakan dengan hover tile.",
+        "Timestamp riwayat pembaruan menggunakan zona waktu Asia/Jakarta (WIB), tidak mengikuti zona waktu komputer."
+      ]
+    },
+    {
       "version": "0.0.12",
       "date": "2026-12-25",
-      "updatedAt": "2026-12-25T07:26:21+05:30",
+      "updatedAt": "2026-12-25T08:56:21+07:00",
       "title": "Sorotan seleksi, pan tengah, dan reset sandbox",
       "changes": [
         "Warna seleksi disamakan dengan hover; kumpulan tile memakai satu fill dan hanya menggambar garis kontur terluar.",
