@@ -83,8 +83,8 @@ test('release notes are bundled and open with Shift+V', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Shift+v');
   await expect(page.locator('#releaseModal')).toHaveClass(/open/);
-  await expect(page.locator('#releaseList')).toContainText('0.0.16');
-  await expect(page.locator('#releaseList')).toContainText('Extrude langsung dari garis kontur terluar');
+  await expect(page.locator('#releaseList')).toContainText('0.0.17');
+  await expect(page.locator('#releaseList')).toContainText('Extrude menggeser node kontur');
   await expect(page.locator('#releaseList').locator('.release-date').first()).toContainText(/\d{2}:\d{2}:\d{2}/);
   await expect(page.locator('#releaseList')).toContainText('Perbaikan routing server lokal');
 });
