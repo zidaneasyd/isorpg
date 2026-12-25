@@ -368,27 +368,6 @@ import releaseNotes from '../changelog.json';
         ];
       }
 
-      function polygonsIntersect(a, b) {
-        const separatedOnAxes = (source, other) => {
-          for (let k = 0; k < source.length; k++) {
-            const p = source[k], q = source[(k + 1) % source.length];
-            const ax = -(q[1] - p[1]), ay = q[0] - p[0];
-            let aMin = Infinity, aMax = -Infinity, bMin = Infinity, bMax = -Infinity;
-            for (const v of source) {
-              const d = v[0] * ax + v[1] * ay;
-              aMin = Math.min(aMin, d); aMax = Math.max(aMax, d);
-            }
-            for (const v of other) {
-              const d = v[0] * ax + v[1] * ay;
-              bMin = Math.min(bMin, d); bMax = Math.max(bMax, d);
-            }
-            if (aMax < bMin || bMax < aMin) return true;
-          }
-          return false;
-        };
-        return !separatedOnAxes(a, b) && !separatedOnAxes(b, a);
-      }
-
       // Bangun ulang data polygon dari kontur grid setelah operasi extrude.
       function buildPolygonFromLoop(loop) {
         if (!loop || loop.length < 4) return null;
@@ -472,24 +451,20 @@ import releaseNotes from '../changelog.json';
         const edge = getContourEdgeAt(x, y);
         if (edge) return edge;
         if (!hoverContourEdge || !activePoly) return null;
-        const edge = hoverContourEdge;
-        const vx = (edge.nx - edge.ny) * HW * zoom;
-        const vy = (edge.nx + edge.ny) * HH * zoom;
+        const hoveredEdge = hoverContourEdge;
+        const vx = (hoveredEdge.nx - hoveredEdge.ny) * HW * zoom;
+        const vy = (hoveredEdge.nx + hoveredEdge.ny) * HH * zoom;
         const mag = Math.hypot(vx, vy) || 1;
         const len = Math.max(25, 34 * zoom);
-        const ex = edge.point[0] + vx / mag * len;
-        const ey = edge.point[1] + vy / mag * len;
-        const dx = ex - edge.point[0], dy = ey - edge.point[1];
-        const t = Math.max(0, Math.min(1, ((x - edge.point[0]) * dx + (y - edge.point[1]) * dy) / (dx * dx + dy * dy)));
-        return Math.hypot(x - edge.point[0] - t * dx, y - edge.point[1] - t * dy) <= Math.max(9, 10 * zoom) ? edge : null;
+        const ex = hoveredEdge.point[0] + vx / mag * len;
+        const ey = hoveredEdge.point[1] + vy / mag * len;
+        const dx = ex - hoveredEdge.point[0], dy = ey - hoveredEdge.point[1];
+        const t = Math.max(0, Math.min(1, ((x - hoveredEdge.point[0]) * dx + (y - hoveredEdge.point[1]) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(x - hoveredEdge.point[0] - t * dx, y - hoveredEdge.point[1] - t * dy) <= Math.max(9, 10 * zoom) ? hoveredEdge : null;
       }
 
       function drawContourEdgeGizmo() {
-        const edge = extrudeDrag ? {
-          ...extrudeDrag.edge,
-          start: toScreen(activePoly.loop[extrudeDrag.index][0], activePoly.loop[extrudeDrag.index][1]),
-          end: toScreen(activePoly.loop[(extrudeDrag.index + 1) % activePoly.loop.length][0], activePoly.loop[(extrudeDrag.index + 1) % activePoly.loop.length][1])
-        } : hoverContourEdge;
+        const edge = hoverContourEdge;
         if (!edge || !activePoly || isSandbox) return;
         const x = edge.point[0], y = edge.point[1];
         const vx = (edge.nx - edge.ny) * HW * zoom;
@@ -537,50 +512,6 @@ import releaseNotes from '../changelog.json';
         }
         const nextPoly = buildPolygonFromLoop(nextLoop);
         if (nextPoly) activePoly = nextPoly;
-      }
-
-      function traceTilePath(i, j) {
-        const points = getTileScreenPolygon(i, j);
-        ctx.beginPath();
-        ctx.moveTo(points[0][0], points[0][1]);
-        for (let k = 1; k < points.length; k++) ctx.lineTo(points[k][0], points[k][1]);
-        ctx.closePath();
-      }
-
-      // Isi semua tile sebagai satu bidang, lalu gambar hanya sisi terluar.
-      function drawTileSetHighlight(keys) {
-        if (!keys.length) return;
-        const tileSet = new Set(keys);
-        ctx.beginPath();
-        for (const key of keys) {
-          const [i, j] = key.split(',').map(Number);
-          const points = getTileScreenPolygon(i, j);
-          ctx.moveTo(points[0][0], points[0][1]);
-          for (let k = 1; k < points.length; k++) ctx.lineTo(points[k][0], points[k][1]);
-          ctx.closePath();
-        }
-        ctx.fillStyle = theme.hoverFill;
-        ctx.fill();
-
-        ctx.beginPath();
-        for (const key of keys) {
-          const [i, j] = key.split(',').map(Number);
-          const points = getTileScreenPolygon(i, j);
-          const edges = [
-            [0, 1, `${i},${j - 1}`],
-            [1, 2, `${i + 1},${j}`],
-            [2, 3, `${i},${j + 1}`],
-            [3, 0, `${i - 1},${j}`]
-          ];
-          for (const [a, b, neighbor] of edges) {
-            if (tileSet.has(neighbor)) continue;
-            ctx.moveTo(points[a][0], points[a][1]);
-            ctx.lineTo(points[b][0], points[b][1]);
-          }
-        }
-        ctx.strokeStyle = theme.hoverStroke;
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
       }
 
       function tracePolyPath(poly) {
@@ -704,7 +635,7 @@ import releaseNotes from '../changelog.json';
           ? ` · poly ${activePoly.w}×${activePoly.h} (${activePoly.tiles} tile, ${activePoly.vertices} titik)${modeTxt}`
           : '';
         statsEl.textContent =
-          `tile ${tileTxt} · asal ${Math.round(ox)},${Math.round(oy)} · cull ${gi0}..${gi1},${gj0}..${gj1} · zoom ${Math.round(zoom * 100)}% · garis ${lineCount}${polyTxt}${selectionTxt}`;
+          `tile ${tileTxt} · asal ${Math.round(ox)},${Math.round(oy)} · cull ${gi0}..${gi1},${gj0}..${gj1} · zoom ${Math.round(zoom * 100)}% · garis ${lineCount}${polyTxt}`;
 
         // 5) Minimap (hanya di mode Run)
         drawMinimap();
