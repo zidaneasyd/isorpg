@@ -368,30 +368,88 @@ import releaseNotes from '../changelog.json';
         ];
       }
 
-      // Bangun ulang data polygon dari kontur grid setelah operasi extrude.
-      function buildPolygonFromLoop(loop) {
-        if (!loop || loop.length < 4) return null;
+      // Hapus titik duplikat dan titik kolinear agar kontur tetap bersih.
+      function simplifyPolygonLoop(points) {
+        const eps = 1e-8;
+        let loop = [];
+        for (const point of points) {
+          const prev = loop[loop.length - 1];
+          if (!prev || Math.hypot(point[0] - prev[0], point[1] - prev[1]) > eps) {
+            loop.push([point[0], point[1]]);
+          }
+        }
+        if (loop.length > 1 && Math.hypot(loop[0][0] - loop[loop.length - 1][0], loop[0][1] - loop[loop.length - 1][1]) <= eps) loop.pop();
+
+        let changed = true;
+        while (changed && loop.length > 3) {
+          changed = false;
+          const kept = [];
+          for (let i = 0; i < loop.length; i++) {
+            const a = loop[(i - 1 + loop.length) % loop.length];
+            const b = loop[i];
+            const c = loop[(i + 1) % loop.length];
+            const abx = b[0] - a[0], aby = b[1] - a[1];
+            const bcx = c[0] - b[0], bcy = c[1] - b[1];
+            const cross = abx * bcy - aby * bcx;
+            const dot = abx * bcx + aby * bcy;
+            if (Math.abs(cross) <= eps && dot >= -eps) changed = true;
+            else kept.push(b);
+          }
+          if (kept.length < 3) break;
+          loop = kept;
+        }
+        return loop;
+      }
+
+      function polygonHasSelfIntersection(loop) {
+        const orient = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const onSegment = (a, b, p) =>
+          p[0] >= Math.min(a[0], b[0]) - 1e-8 && p[0] <= Math.max(a[0], b[0]) + 1e-8 &&
+          p[1] >= Math.min(a[1], b[1]) - 1e-8 && p[1] <= Math.max(a[1], b[1]) + 1e-8;
+        const n = loop.length;
+        for (let i = 0; i < n; i++) {
+          const a = loop[i], b = loop[(i + 1) % n];
+          for (let j = i + 1; j < n; j++) {
+            if (j === i || j === (i + 1) % n || i === (j + 1) % n) continue;
+            const c = loop[j], d = loop[(j + 1) % n];
+            const o1 = orient(a, b, c), o2 = orient(a, b, d);
+            const o3 = orient(c, d, a), o4 = orient(c, d, b);
+            if (((o1 > 1e-8 && o2 < -1e-8) || (o1 < -1e-8 && o2 > 1e-8)) &&
+                ((o3 > 1e-8 && o4 < -1e-8) || (o3 < -1e-8 && o4 > 1e-8))) return true;
+            if (Math.abs(o1) <= 1e-8 && onSegment(a, b, c)) return true;
+            if (Math.abs(o2) <= 1e-8 && onSegment(a, b, d)) return true;
+            if (Math.abs(o3) <= 1e-8 && onSegment(c, d, a)) return true;
+            if (Math.abs(o4) <= 1e-8 && onSegment(c, d, b)) return true;
+          }
+        }
+        return false;
+      }
+
+      // Bangun ulang tile dari kontur baru. Loop harus sederhana dan tidak boleh
+      // memiliki garis silang atau luas nol agar drag tidak merusak polygon.
+      function buildPolygonFromLoop(points) {
+        if (!points || points.length < 3) return null;
+        const loop = simplifyPolygonLoop(points);
+        if (loop.length < 3 || polygonHasSelfIntersection(loop)) return null;
+        let twiceArea = 0;
+        for (let i = 0; i < loop.length; i++) {
+          const a = loop[i], b = loop[(i + 1) % loop.length];
+          twiceArea += a[0] * b[1] - b[0] * a[1];
+        }
+        if (Math.abs(twiceArea) < 1e-8) return null;
+
         const xs = loop.map(p => p[0]), ys = loop.map(p => p[1]);
         const minI = Math.floor(Math.min(...xs)), maxI = Math.ceil(Math.max(...xs));
         const minJ = Math.floor(Math.min(...ys)), maxJ = Math.ceil(Math.max(...ys));
-        const pointInside = (x, y) => {
-          let inside = false;
-          for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-            const a = loop[i], b = loop[j];
-            if ((a[1] > y) !== (b[1] > y) &&
-                x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
-          }
-          return inside;
-        };
         const tileSet = new Set();
         for (let j = minJ; j < maxJ; j++) {
           for (let i = minI; i < maxI; i++) {
-            if (pointInside(i + 0.5, j + 0.5)) tileSet.add(`${i},${j}`);
+            if (isPointInsideLoop(i + 0.5, j + 0.5, loop)) tileSet.add(`${i},${j}`);
           }
         }
         if (!tileSet.size) return null;
         return {
-          loop: loop.map(p => [p[0], p[1]]),
+          loop,
           tileSet,
           w: maxI - minI,
           h: maxJ - minJ,
@@ -493,23 +551,27 @@ import releaseNotes from '../changelog.json';
 
       function extrudeContourFromStart(drag, distance) {
         const loop = drag.initialLoop;
+        const originalPoly = buildPolygonFromLoop(loop);
+        if (!originalPoly) return;
         if (distance === 0) {
-          const originalPoly = buildPolygonFromLoop(loop);
-          if (originalPoly) activePoly = originalPoly;
+          activePoly = originalPoly;
           return;
         }
+
         const k = drag.index;
+        const next = (k + 1) % loop.length;
         const a = loop[k];
-        const b = loop[(k + 1) % loop.length];
-        const ox = drag.nx * distance, oy = drag.ny * distance;
-        const nextLoop = [];
-        for (let i = 0; i < loop.length; i++) {
-          nextLoop.push([loop[i][0], loop[i][1]]);
-          if (i === k) {
-            nextLoop.push([a[0] + ox, a[1] + oy]);
-            nextLoop.push([b[0] + ox, b[1] + oy]);
-          }
-        }
+        const b = loop[next];
+        const offsetI = drag.nx * distance;
+        const offsetJ = drag.ny * distance;
+
+        // Pindahkan dua endpoint ruas terpilih. Node tetangganya tetap di tempat,
+        // sehingga garis penghubung otomatis menjadi diagonal atau lurus.
+        const nextLoop = loop.map((point, index) => {
+          if (index === k) return [a[0] + offsetI, a[1] + offsetJ];
+          if (index === next) return [b[0] + offsetI, b[1] + offsetJ];
+          return [point[0], point[1]];
+        });
         const nextPoly = buildPolygonFromLoop(nextLoop);
         if (nextPoly) activePoly = nextPoly;
       }
