@@ -14,14 +14,14 @@ test('production build is a single HTML file with inline CSS and JavaScript', as
   assert.doesNotMatch(html, /<script[^>]+src=/i, 'tidak boleh ada file JavaScript pendamping');
   assert.doesNotMatch(html, /href=["'](?:\.\/)?assets\//i, 'tidak boleh ada aset lokal eksternal');
   assert.doesNotMatch(html, /fetch\(["']\.\/changelog\.json/i, 'changelog tidak boleh diminta dari file terpisah');
-  assert.match(html, /0\.0\.8/, 'data changelog terbaru harus ikut terbundel');
+  assert.match(html, /0\.0\.9/, 'data changelog terbaru harus ikut terbundel');
 });
 
-test('source entry uses portable relative paths for local serving', async () => {
+test('source entry uses root paths for nested local routes', async () => {
   const sourceHtml = await readFile(resolve('index.html'), 'utf8');
-  assert.match(sourceHtml, /href=["']\.\/src\/styles\.css["']/);
-  assert.match(sourceHtml, /src=["']\.\/src\/main\.js["']/);
-  assert.doesNotMatch(sourceHtml, /(?:href|src)=["']\/src\//);
+  assert.match(sourceHtml, /href=["']\/src\/styles\.css["']/);
+  assert.match(sourceHtml, /src=["']\/src\/main\.js["']/);
+  assert.doesNotMatch(sourceHtml, /(?:href|src)=["']\.\/src\//);
 });
 
 test('package scripts provide the local development, preview, build, and test workflow', async () => {
