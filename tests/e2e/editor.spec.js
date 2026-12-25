@@ -48,7 +48,7 @@ test('polygon can be generated, clipped, and run in sandbox', async ({ page }) =
   await expect(page.locator('#btnRun')).toHaveClass(/active/);
 });
 
-test('drag selection selects only polygon tiles using isometric tile bounds', async ({ page }) => {
+test('drag selection uses an isometric parallelogram and selects only polygon tiles', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 720 });
   await page.goto('/');
   await page.locator('#btnPoly').click();
