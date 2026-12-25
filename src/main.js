@@ -55,6 +55,8 @@ import releaseNotes from '../changelog.json';
       let selectionMode = false;
       let selectedTiles = new Set();
       let selectionDrag = null;
+      let selectionBounds = null;
+      let selectionResize = null;
       let minimapUserMode = 'auto'; // 'auto' | 'show' | 'hide'
       let minimapTransform = null;
       let isMinimapDragging = false;
@@ -424,6 +426,72 @@ import releaseNotes from '../changelog.json';
         return hits;
       }
 
+      function getTilesInGridBounds(bounds) {
+        if (!activePoly || !bounds) return [];
+        const points = [
+          toScreen(bounds.minI, bounds.minJ), toScreen(bounds.maxI, bounds.minJ),
+          toScreen(bounds.maxI, bounds.maxJ), toScreen(bounds.minI, bounds.maxJ)
+        ];
+        const hits = [];
+        for (let j = Math.max(activePoly.bounds.minJ, bounds.minJ); j < Math.min(activePoly.bounds.maxJ, bounds.maxJ); j++) {
+          for (let i = Math.max(activePoly.bounds.minI, bounds.minI); i < Math.min(activePoly.bounds.maxI, bounds.maxI); i++) {
+            if (activePoly.tileSet.has(`${i},${j}`) && polygonsIntersect(getTileScreenPolygon(i, j), points)) {
+              hits.push(`${i},${j}`);
+            }
+          }
+        }
+        return hits;
+      }
+
+      function getSelectionResizeHandles(bounds) {
+        if (!bounds) return [];
+        const p = [
+          toScreen(bounds.minI, bounds.minJ), toScreen(bounds.maxI, bounds.minJ),
+          toScreen(bounds.maxI, bounds.maxJ), toScreen(bounds.minI, bounds.maxJ)
+        ];
+        const mid = (a, b) => [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
+        return [
+          { axis: 'i', side: 'maxI', point: mid(p[0], p[1]), dx: HW, dy: HH },
+          { axis: 'i', side: 'minI', point: mid(p[2], p[3]), dx: -HW, dy: -HH },
+          { axis: 'j', side: 'maxJ', point: mid(p[1], p[2]), dx: -HW, dy: HH },
+          { axis: 'j', side: 'minJ', point: mid(p[3], p[0]), dx: HW, dy: -HH }
+        ];
+      }
+
+      function hitSelectionResizeHandle(x, y) {
+        if (!selectionBounds || !selectionMode || !selectedTiles.size) return null;
+        return getSelectionResizeHandles(selectionBounds).find(handle =>
+          Math.hypot(x - handle.point[0], y - handle.point[1]) <= 13
+        ) || null;
+      }
+
+      function drawSelectionGizmo() {
+        if (!selectionBounds || !selectionMode || !selectedTiles.size) return;
+        ctx.save();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.hoverStroke;
+        ctx.fillStyle = theme.bg;
+        for (const handle of getSelectionResizeHandles(selectionBounds)) {
+          const [x, y] = handle.point;
+          const len = Math.max(18, 25 * zoom);
+          const mag = Math.hypot(handle.dx, handle.dy) || 1;
+          const ux = handle.dx / mag, uy = handle.dy / mag;
+          const ex = x + ux * len, ey = y + uy * len;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(ex, ey);
+          ctx.lineTo(ex - ux * 6 - uy * 4, ey - uy * 6 + ux * 4);
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(ex - ux * 6 + uy * 4, ey - uy * 6 - ux * 4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       function traceTilePath(i, j) {
         const points = getTileScreenPolygon(i, j);
         ctx.beginPath();
@@ -572,6 +640,7 @@ import releaseNotes from '../changelog.json';
           ctx.stroke();
         }
         ctx.restore();
+        if (!selectionDrag) drawSelectionGizmo();
 
         if (selectionDrag) {
           const area = getIsoSelectionPolygon(selectionDrag);
@@ -667,9 +736,26 @@ import releaseNotes from '../changelog.json';
           return;
         }
         const p = getPos(e);
-        activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
+        if (e.button === 0 && selectionMode && activePoly && !isSandbox && !selectionDrag) {
+          const handle = hitSelectionResizeHandle(p.x, p.y);
+          if (handle) {
+            const tile = toTile(p.x, p.y);
+            selectionResize = {
+              pointerId: e.pointerId,
+              axis: handle.axis,
+              side: handle.side,
+              startTile: tile,
+              initialBounds: { ...selectionBounds }
+            };
+            canvas.setPointerCapture(e.pointerId);
+            canvas.classList.add('is-resizing-selection');
+            return;
+          }
+        }
+        activePointers.set(e.pointerId, p);
         if (e.button === 0 && selectionMode && activePoly && !isSandbox && activePointers.size === 1) {
+          selectionBounds = null;
           selectionDrag = { startX: p.x, startY: p.y, x: p.x, y: p.y };
           isDragging = false;
           canvas.classList.add('is-selecting');
@@ -701,6 +787,28 @@ import releaseNotes from '../changelog.json';
 
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
+        if (selectionResize && selectionResize.pointerId === e.pointerId) {
+          const current = toTile(p.x, p.y);
+          const di = Math.round(current[0] - selectionResize.startTile[0]);
+          const dj = Math.round(current[1] - selectionResize.startTile[1]);
+          const next = { ...selectionResize.initialBounds };
+          if (selectionResize.axis === 'i') {
+            if (selectionResize.side === 'maxI') next.maxI += di;
+            else next.minI += di;
+          } else {
+            if (selectionResize.side === 'maxJ') next.maxJ += dj;
+            else next.minJ += dj;
+          }
+          next.minI = Math.max(activePoly.bounds.minI, Math.min(next.minI, activePoly.bounds.maxI - 1));
+          next.maxI = Math.max(next.minI + 1, Math.min(next.maxI, activePoly.bounds.maxI));
+          next.minJ = Math.max(activePoly.bounds.minJ, Math.min(next.minJ, activePoly.bounds.maxJ - 1));
+          next.maxJ = Math.max(next.minJ + 1, Math.min(next.maxJ, activePoly.bounds.maxJ));
+          selectionBounds = next;
+          selectedTiles = new Set(getTilesInGridBounds(selectionBounds));
+          updateHover();
+          draw();
+          return;
+        }
         if (middlePanPointerId === e.pointerId) {
           pointerPos = { x: p.x, y: p.y, inside: true };
           if (Math.hypot(e.clientX - middlePanStartX, e.clientY - middlePanStartY) > 3) middlePanMoved = true;
@@ -746,6 +854,13 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerup', (e) => {
+        if (selectionResize && selectionResize.pointerId === e.pointerId) {
+          selectionResize = null;
+          canvas.classList.remove('is-resizing-selection');
+          updateHover();
+          draw();
+          return;
+        }
         if (middlePanPointerId === e.pointerId) {
           middlePanPointerId = null;
           canvas.classList.remove('is-dragging');
@@ -765,8 +880,10 @@ import releaseNotes from '../changelog.json';
           return;
         }
         if (selectionDrag) {
+          const area = getIsoSelectionPolygon(selectionDrag);
           const hits = getTilesInSelection(selectionDrag);
           selectedTiles = new Set(hits);
+          selectionBounds = hits.length ? { minI: area.minI, maxI: area.maxI, minJ: area.minJ, maxJ: area.maxJ } : null;
           selectionDrag = null;
           canvas.classList.remove('is-selecting');
         }
@@ -785,7 +902,8 @@ import releaseNotes from '../changelog.json';
         }
         activePointers.delete(e.pointerId);
         selectionDrag = null;
-        canvas.classList.remove('is-selecting');
+        selectionResize = null;
+        canvas.classList.remove('is-selecting', 'is-resizing-selection');
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
         canvas.classList.remove('is-dragging');
@@ -922,6 +1040,8 @@ import releaseNotes from '../changelog.json';
       btnPoly.addEventListener('click', () => {
         activePoly = generateClosedIsoPolygon(MAX_POLY_SIZE);
         selectedTiles.clear();
+        selectionBounds = null;
+        selectionResize = null;
         selectionMode = false;
         selectionDrag = null;
         isClipped = false;
@@ -936,6 +1056,7 @@ import releaseNotes from '../changelog.json';
         if (!activePoly || isSandbox) return;
         selectionMode = !selectionMode;
         selectionDrag = null;
+        selectionResize = null;
         syncToolButtons();
         draw();
       });
@@ -951,7 +1072,7 @@ import releaseNotes from '../changelog.json';
       btnRun.addEventListener('click', () => {
         if (!activePoly) return;
         isSandbox = !isSandbox;
-        if (isSandbox) { selectionMode = false; selectionDrag = null; }
+        if (isSandbox) { selectionMode = false; selectionDrag = null; selectionResize = null; }
         minimapUserMode = 'auto';
         if (isSandbox) {
           fitPolygonInView(activePoly);
