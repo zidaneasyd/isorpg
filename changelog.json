@@ -3,6 +3,17 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.17",
+      "date": "2026-12-25",
+      "updatedAt": "2026-12-25T13:20:00+07:00",
+      "title": "Extrude menggeser node kontur",
+      "changes": [
+        "Dua node pembentuk ruas kontur terpilih digeser, bukan diduplikasi menjadi strip baru.",
+        "Node tetangga tetap; garis sambungan membentuk sudut atau menyatu langsung ketika kolinear.",
+        "Tarikan keluar dan masuk memperbesar atau memperkecil area polygon; titik kolinear dirapikan dan geometri yang berpotongan ditolak."
+      ]
+    },
+    {
       "version": "0.0.16",
       "date": "2026-12-25",
       "updatedAt": "2026-12-25T14:30:00+07:00",
