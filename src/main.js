@@ -297,7 +297,8 @@ import releaseNotes from '../changelog.json';
           [minI, maxJ]
         ];
         let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
-        for (const [ci, cj] of corners) {          const x = (ci - cj) * HW * zoom;
+        for (const [ci, cj] of corners) {
+          const x = (ci - cj) * HW * zoom;
           const y = (ci + cj) * HH * zoom;
           if (x < sxMin) sxMin = x;
           if (x > sxMax) sxMax = x;
@@ -596,7 +597,8 @@ import releaseNotes from '../changelog.json';
         const useClip = Boolean((isClipped || isSandbox) && activePoly && activePoly.loop.length > 2);
         const step = 1;
         const gi0 = useClip ? Math.max(i0, activePoly.bounds.minI - 1) : i0;
-        const gi1 = useClip ? Math.min(i1, activePoly.bounds.maxI + 1) : i1;        const gj0 = useClip ? Math.max(j0, activePoly.bounds.minJ - 1) : j0;
+        const gi1 = useClip ? Math.min(i1, activePoly.bounds.maxI + 1) : i1;
+        const gj0 = useClip ? Math.max(j0, activePoly.bounds.minJ - 1) : j0;
         const gj1 = useClip ? Math.min(j1, activePoly.bounds.maxJ + 1) : j1;
         const gStartI = Math.floor(gi0 / step) * step;
         const gStartJ = Math.floor(gj0 / step) * step;
@@ -893,7 +895,8 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerleave', () => {
-        if (!isDragging && activePointers.size === 0) {          pointerPos.inside = false;
+        if (!isDragging && activePointers.size === 0) {
+          pointerPos.inside = false;
           updateHover();
           draw();
         }
@@ -1193,3 +1196,16 @@ import releaseNotes from '../changelog.json';
       });
 
       window.addEventListener('keyup', (e) => {
+        keysDown.delete(e.key.toLowerCase());
+      });
+
+      window.addEventListener('resize', resize);
+
+      window.onload = () => {
+        applyThemeMode('auto');
+        resize();
+        centerOrigin();
+        draw();
+        requestAnimationFrame(loop);
+      };
+    })();
