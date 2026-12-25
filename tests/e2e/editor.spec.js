@@ -58,22 +58,11 @@ test('drag selection selects only polygon tiles using isometric tile bounds', as
   await select.click();
   await expect(select).toHaveAttribute('aria-pressed', 'true');
 
-  const canvas = page.locator('#scene');
-  await canvas.evaluate(el => {
-    const rect = el.getBoundingClientRect();
-    el.dispatchEvent(new PointerEvent('pointerdown', {
-      bubbles: true, pointerId: 41, pointerType: 'mouse', button: 0,
-      clientX: rect.left + 1, clientY: rect.top + 1
-    }));
-    el.dispatchEvent(new PointerEvent('pointermove', {
-      bubbles: true, pointerId: 41, pointerType: 'mouse',
-      clientX: rect.right - 1, clientY: rect.bottom - 1
-    }));
-    el.dispatchEvent(new PointerEvent('pointerup', {
-      bubbles: true, pointerId: 41, pointerType: 'mouse', button: 0,
-      clientX: rect.right - 1, clientY: rect.bottom - 1
-    }));
-  });
+  const box = await page.locator('#scene').boundingBox();
+  await page.mouse.move(box.x + 1, box.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height - 1, { steps: 8 });
+  await page.mouse.up();
   await expect(page.locator('#stats')).toContainText(/terpilih [1-9]/);
   await expect(select).toHaveAttribute('aria-pressed', 'true');
 });
