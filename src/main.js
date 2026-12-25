@@ -35,6 +35,9 @@ import releaseNotes from '../changelog.json';
           origin: s.getPropertyValue('--origin').trim(),
           hoverFill: s.getPropertyValue('--hover-fill').trim(),
           hoverStroke: s.getPropertyValue('--hover-stroke').trim(),
+          selectionFill: s.getPropertyValue('--selection-fill').trim(),
+          selectionStroke: s.getPropertyValue('--selection-stroke').trim(),
+          marqueeFill: s.getPropertyValue('--marquee-fill').trim(),
           polyStroke: s.getPropertyValue('--poly-stroke').trim(),
           minimapMap: s.getPropertyValue('--minimap-map').trim(),
           minimapMapStroke: s.getPropertyValue('--minimap-map-stroke').trim(),
@@ -49,6 +52,9 @@ import releaseNotes from '../changelog.json';
       let activePoly = null; // { loop: [[i,j],...], w, h, tiles, vertices, bounds }
       let isClipped = false;
       let isSandbox = false;
+      let selectionMode = false;
+      let selectedTiles = new Set();
+      let selectionDrag = null;
       let minimapUserMode = 'auto'; // 'auto' | 'show' | 'hide'
       let minimapTransform = null;
       let isMinimapDragging = false;
@@ -95,6 +101,7 @@ import releaseNotes from '../changelog.json';
       const btnGrid = document.getElementById('btnGrid');
       const btnPoly = document.getElementById('btnPoly');
       const btnClip = document.getElementById('btnClip');
+      const btnSelect = document.getElementById('btnSelect');
       const btnRun = document.getElementById('btnRun');
       const runIcon = document.getElementById('runIcon');
       const btnZoomOut = document.getElementById('btnZoomOut');
@@ -344,6 +351,78 @@ import releaseNotes from '../changelog.json';
         };
       }
 
+      function getTileScreenPolygon(i, j) {
+        return [
+          toScreen(i, j),
+          toScreen(i + 1, j),
+          toScreen(i + 1, j + 1),
+          toScreen(i, j + 1)
+        ];
+      }
+
+      function polygonsIntersect(a, b) {
+        const separatedOnAxes = (source, other) => {
+          for (let k = 0; k < source.length; k++) {
+            const p = source[k], q = source[(k + 1) % source.length];
+            const ax = -(q[1] - p[1]), ay = q[0] - p[0];
+            let aMin = Infinity, aMax = -Infinity, bMin = Infinity, bMax = -Infinity;
+            for (const v of source) {
+              const d = v[0] * ax + v[1] * ay;
+              aMin = Math.min(aMin, d); aMax = Math.max(aMax, d);
+            }
+            for (const v of other) {
+              const d = v[0] * ax + v[1] * ay;
+              bMin = Math.min(bMin, d); bMax = Math.max(bMax, d);
+            }
+            if (aMax < bMin || bMax < aMin) return true;
+          }
+          return false;
+        };
+        return !separatedOnAxes(a, b) && !separatedOnAxes(b, a);
+      }
+
+      function normalizedSelectionRect(selection) {
+        const left = Math.min(selection.startX, selection.x);
+        const right = Math.max(selection.startX, selection.x);
+        const top = Math.min(selection.startY, selection.y);
+        const bottom = Math.max(selection.startY, selection.y);
+        return { left, right, top, bottom };
+      }
+
+      function getTilesInSelection(selection) {
+        if (!activePoly || !selection) return [];
+        const rect = normalizedSelectionRect(selection);
+        const marquee = [
+          [rect.left, rect.top], [rect.right, rect.top],
+          [rect.right, rect.bottom], [rect.left, rect.bottom]
+        ];
+        const corners = [
+          toTile(rect.left, rect.top), toTile(rect.right, rect.top),
+          toTile(rect.right, rect.bottom), toTile(rect.left, rect.bottom)
+        ];
+        const minI = Math.max(activePoly.bounds.minI, Math.floor(Math.min(...corners.map(p => p[0]))) - 1);
+        const maxI = Math.min(activePoly.bounds.maxI - 1, Math.ceil(Math.max(...corners.map(p => p[0]))) + 1);
+        const minJ = Math.max(activePoly.bounds.minJ, Math.floor(Math.min(...corners.map(p => p[1]))) - 1);
+        const maxJ = Math.min(activePoly.bounds.maxJ - 1, Math.ceil(Math.max(...corners.map(p => p[1]))) + 1);
+        const hits = [];
+        for (let j = minJ; j <= maxJ; j++) {
+          for (let i = minI; i <= maxI; i++) {
+            const key = `${i},${j}`;
+            if (!activePoly.tileSet.has(key)) continue;
+            if (polygonsIntersect(getTileScreenPolygon(i, j), marquee)) hits.push(key);
+          }
+        }
+        return hits;
+      }
+
+      function traceTilePath(i, j) {
+        const points = getTileScreenPolygon(i, j);
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let k = 1; k < points.length; k++) ctx.lineTo(points[k][0], points[k][1]);
+        ctx.closePath();
+      }
+
       function tracePolyPath(poly) {
         const pts = poly.loop;
         ctx.beginPath();
@@ -424,7 +503,22 @@ import releaseNotes from '../changelog.json';
           ctx.fill();
         }
 
-        // 2) Tile sorot memakai empat sudut lattice
+        // 2) Tile terpilih dan pratinjau drag selection.
+        const previewTiles = selectionDrag ? getTilesInSelection(selectionDrag) : [];
+        const visibleSelection = selectionDrag ? previewTiles : [...selectedTiles];
+        if (visibleSelection.length) {
+          ctx.fillStyle = theme.selectionFill;
+          ctx.strokeStyle = theme.selectionStroke;
+          ctx.lineWidth = 1.1;
+          for (const key of visibleSelection) {
+            const [i, j] = key.split(',').map(Number);
+            traceTilePath(i, j);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // 3) Tile sorot memakai empat sudut lattice
         if (hover) {
           const p0 = toScreen(hover.i, hover.j);
           const p1 = toScreen(hover.i + 1, hover.j);
@@ -444,7 +538,16 @@ import releaseNotes from '../changelog.json';
         }
         ctx.restore();
 
-        // 3) Polygon tertutup — saat klip berwarna sama dengan grid, sebelum klip biru
+        if (selectionDrag) {
+          const rect = normalizedSelectionRect(selectionDrag);
+          ctx.fillStyle = theme.marqueeFill;
+          ctx.strokeStyle = theme.selectionStroke;
+          ctx.lineWidth = 1;
+          ctx.fillRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+          ctx.strokeRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+        }
+
+        // 4) Polygon tertutup — saat klip berwarna sama dengan grid, sebelum klip biru
         if (activePoly && activePoly.loop.length > 2) {
           tracePolyPath(activePoly);
           ctx.strokeStyle = useClip ? theme.gridLine : theme.polyStroke;
@@ -459,8 +562,9 @@ import releaseNotes from '../changelog.json';
         const polyTxt = activePoly
           ? ` · poly ${activePoly.w}×${activePoly.h} (${activePoly.tiles} tile, ${activePoly.vertices} titik)${modeTxt}`
           : '';
+        const selectionTxt = activePoly ? ` · terpilih ${selectionDrag ? previewTiles.length : selectedTiles.size}` : '';
         statsEl.textContent =
-          `tile ${tileTxt} · asal ${Math.round(ox)},${Math.round(oy)} · cull ${gi0}..${gi1},${gj0}..${gj1} · zoom ${Math.round(zoom * 100)}% · garis ${lineCount}${polyTxt}`;
+          `tile ${tileTxt} · asal ${Math.round(ox)},${Math.round(oy)} · cull ${gi0}..${gi1},${gj0}..${gj1} · zoom ${Math.round(zoom * 100)}% · garis ${lineCount}${polyTxt}${selectionTxt}`;
 
         // 5) Minimap (hanya di mode Run)
         drawMinimap();
@@ -523,6 +627,15 @@ import releaseNotes from '../changelog.json';
         const p = getPos(e);
         activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
+        if (e.button === 0 && selectionMode && activePoly && !isSandbox && activePointers.size === 1) {
+          selectionDrag = { startX: p.x, startY: p.y, x: p.x, y: p.y };
+          isDragging = false;
+          canvas.classList.add('is-selecting');
+          canvas.setPointerCapture(e.pointerId);
+          updateHover();
+          draw();
+          return;
+        }
         if (activePointers.size === 1) {
           isDragging = true;
           dragStartX = e.clientX;
@@ -551,6 +664,14 @@ import releaseNotes from '../changelog.json';
         }
         pointerPos = { x: p.x, y: p.y, inside: true };
 
+        if (selectionDrag && activePointers.has(e.pointerId)) {
+          selectionDrag.x = p.x;
+          selectionDrag.y = p.y;
+          updateHover();
+          draw();
+          return;
+        }
+
         if (activePointers.size === 2) {
           const pts = [...activePointers.values()];
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -573,6 +694,12 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerup', (e) => {
+        if (selectionDrag) {
+          const hits = getTilesInSelection(selectionDrag);
+          selectedTiles = new Set(hits);
+          selectionDrag = null;
+          canvas.classList.remove('is-selecting');
+        }
         activePointers.delete(e.pointerId);
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
@@ -583,6 +710,8 @@ import releaseNotes from '../changelog.json';
 
       canvas.addEventListener('pointercancel', (e) => {
         activePointers.delete(e.pointerId);
+        selectionDrag = null;
+        canvas.classList.remove('is-selecting');
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
         canvas.classList.remove('is-dragging');
@@ -702,6 +831,10 @@ import releaseNotes from '../changelog.json';
       }
 
       function syncToolButtons() {
+        btnSelect.classList.toggle('hidden', !activePoly || isSandbox);
+        btnSelect.classList.toggle('active', selectionMode);
+        btnSelect.setAttribute('aria-pressed', String(selectionMode));
+        btnSelect.title = selectionMode ? 'Matikan mode seleksi tile' : 'Mode seleksi tile (drag)';
         btnSave.classList.toggle('hidden', !isSandbox || !activePoly);
         btnPoly.classList.toggle('hidden', isClipped || isSandbox);
         btnClip.classList.toggle('hidden', !activePoly || isSandbox);
@@ -718,11 +851,22 @@ import releaseNotes from '../changelog.json';
 
       btnPoly.addEventListener('click', () => {
         activePoly = generateClosedIsoPolygon(MAX_POLY_SIZE);
+        selectedTiles.clear();
+        selectionMode = false;
+        selectionDrag = null;
         isClipped = false;
         isSandbox = false;
         syncToolButtons();
         fitPolygonInView(activePoly);
         updateHover();
+        draw();
+      });
+
+      btnSelect.addEventListener('click', () => {
+        if (!activePoly || isSandbox) return;
+        selectionMode = !selectionMode;
+        selectionDrag = null;
+        syncToolButtons();
         draw();
       });
 
@@ -737,6 +881,7 @@ import releaseNotes from '../changelog.json';
       btnRun.addEventListener('click', () => {
         if (!activePoly) return;
         isSandbox = !isSandbox;
+        if (isSandbox) { selectionMode = false; selectionDrag = null; }
         minimapUserMode = 'auto';
         if (isSandbox) {
           fitPolygonInView(activePoly);
