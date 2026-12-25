@@ -3,6 +3,15 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.8",
+      "date": "2026-12-25",
+      "title": "Hapus konfigurasi layanan eksternal",
+      "changes": [
+        "Hapus workflow GitHub Actions agar build dan pengujian tidak dijalankan oleh layanan eksternal.",
+        "Pertahankan konfigurasi Vite dan Playwright yang diperlukan untuk pengembangan dan pengujian lokal."
+      ]
+    },
+    {
       "version": "0.0.7",
       "date": "2026-12-25",
       "title": "Alur pengembangan lokal",
@@ -29,7 +38,7 @@
         "Proyeksi isometrik dan generator polygon dipisahkan menjadi modul mandiri dengan kontrak eksplisit.",
         "Vite dan vite-plugin-singlefile disiapkan untuk menghasilkan dist/index.html dengan CSS dan JavaScript tertanam.",
         "Data changelog diimpor saat build agar modal riwayat versi tidak bergantung pada fetch file JSON eksternal.",
-        "Playwright, pemeriksaan artefak standalone, dan pengujian otomatis disiapkan sebagai gerbang kualitas."
+        "Playwright dan pemeriksaan artefak standalone disiapkan untuk pengujian lokal."
       ]
     },
     {

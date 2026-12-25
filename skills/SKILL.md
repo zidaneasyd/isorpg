@@ -73,7 +73,7 @@ Struktur sumber saat ini:
 - `npm run build`: harus menghasilkan `dist/index.html`, dengan CSS dan JavaScript inline.
 - `npm run preview`: menyajikan hasil build melalui local server.
 - `npm test`: build, verifikasi artefak tunggal, tes browser Playwright termasuk membuka hasil build melalui `file://`.
-- Workflow otomatis hanya menjalankan build dan pengujian; hasil aplikasi dijalankan secara lokal melalui Vite.
+- Jalankan build dan pengujian dari lingkungan lokal; repository tidak menggunakan workflow otomatis atau pipeline layanan eksternal.
 - `base: './'` di konfigurasi Vite menjaga referensi aset relatif agar hasil build dapat dipindahkan dan disajikan dari local server.
 - Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai.
 - Font Inter dari Google Fonts masih bersifat opsional; fallback sistem menjaga aplikasi tetap dapat dibuka offline.
