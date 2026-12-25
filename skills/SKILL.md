@@ -75,3 +75,11 @@ Struktur sumber saat ini:
 - GitHub Actions menjalankan tes dan mengunggah `dist/index.html` sebagai artifact.
 - Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai. Catat kegagalan dan perbaiki sebelum melanjutkan.
 - Font Inter dari Google Fonts masih bersifat opsional; fallback sistem menjaga aplikasi tetap dapat dibuka offline.
+
+
+### Kompatibilitas GitHub Pages project site
+
+- Referensi sumber di `index.html` harus relatif: `./src/styles.css` dan `./src/main.js`, bukan `/src/...`.
+- Repository Pages umumnya disajikan pada subpath nama repository. Path absolut dari root domain dapat menunjuk ke lokasi yang salah.
+- Pertahankan `base: './'` di Vite untuk keluaran yang dapat dipindah dan dibuka dari subpath.
+- Tes harus memeriksa path sumber relatif selain memeriksa hasil single-file.
