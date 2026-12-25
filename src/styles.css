@@ -115,10 +115,6 @@
       cursor: grabbing;
     }
 
-    canvas.is-selecting {
-      cursor: crosshair;
-    }
-
     /* Minimap kanan bawah: tanpa border, hanya latar halus */
     .minimap {
       position: fixed;
@@ -403,3 +399,6 @@
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+canvas.is-edge-hover { cursor: crosshair; }
+canvas.is-extruding-contour { cursor: grabbing; }
