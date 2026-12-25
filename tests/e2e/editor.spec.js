@@ -10,6 +10,20 @@ test('editor loads with canvas and toolbar', async ({ page }) => {
   await expect(page.locator('#btnPoly')).toBeVisible();
 });
 
+test('nested local URLs still load the editor from root assets', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/workspace/editor/');
+  await expect(page).toHaveTitle(/Grid Isometrik 2:1/);
+
+  const gridButton = page.locator('#btnGrid');
+  await expect(gridButton).toHaveAttribute('aria-pressed', 'true');
+  await gridButton.click();
+  await expect(gridButton).toHaveAttribute('aria-pressed', 'false');
+  expect(pageErrors).toEqual([]);
+});
+
 test('grid visibility works from toolbar and keyboard', async ({ page }) => {
   await page.goto('/');
   const grid = page.locator('#btnGrid');
@@ -38,8 +52,8 @@ test('release notes are bundled and open with Shift+V', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Shift+v');
   await expect(page.locator('#releaseModal')).toHaveClass(/open/);
-  await expect(page.locator('#releaseList')).toContainText('0.0.8');
-  await expect(page.locator('#releaseList')).toContainText('Hapus konfigurasi layanan eksternal');
+  await expect(page.locator('#releaseList')).toContainText('0.0.9');
+  await expect(page.locator('#releaseList')).toContainText('Perbaikan routing server lokal');
 });
 
 test('theme control cycles to explicit light mode', async ({ page }) => {
@@ -53,5 +67,5 @@ test('standalone file opens directly without a web server', async ({ page }) => 
   await page.goto(fileUrl);
   await expect(page.locator('#scene')).toBeVisible();
   await page.keyboard.press('Shift+v');
-  await expect(page.locator('#releaseList')).toContainText('0.0.8');
+  await expect(page.locator('#releaseList')).toContainText('0.0.9');
 });
