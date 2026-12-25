@@ -294,6 +294,19 @@
       border-top: 1px solid var(--modal-border);
     }
 
+    .release-date {
+      margin: -3px 0 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .release-state {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
     .release-section h3 {
       margin: 0 0 6px;
       font-size: 11px;
@@ -479,20 +492,10 @@
           </svg>
         </button>
       </div>
-      <p class="release-intro">Riwayat versi dan perubahan pada editor.</p>
-      <section class="release-section">
-        <div class="modal-head">
-          <h3>Rilis awal</h3>
-          <span class="release-version">0.0.1</span>
-        </div>
-        <ul>
-          <li>Grid isometrik kontinu dengan proyeksi 2:1 dan ukuran tile 128×64 piksel.</li>
-          <li>Kontrol kamera melalui pan, zoom yang mengikuti kursor, dan reset pandangan.</li>
-          <li>Generator polygon tertutup, pemotongan grid, serta mode sandbox.</li>
-          <li>Ekspor data tile ke JSON dan minimap pada mode Run.</li>
-          <li>Kontrol tampilan grid dan tema terang/gelap.</li>
-        </ul>
-      </section>
+      <p class="release-intro">Riwayat versi dimuat dari <code>changelog.json</code>.</p>
+      <div id="releaseList" aria-live="polite">
+        <p class="release-intro">Memuat catatan pembaruan…</p>
+      </div>
     </div>
   </div>
 
@@ -1465,9 +1468,84 @@
         if (e.target === helpModal) toggleHelp(false);
       });
 
+      function renderReleaseNotes(data) {
+        const list = document.getElementById('releaseList');
+        list.replaceChildren();
+
+        if (!data || !Array.isArray(data.releases)) {
+          throw new Error('Format changelog.json tidak valid.');
+        }
+
+        for (const release of data.releases) {
+          const section = document.createElement('section');
+          section.className = 'release-section';
+
+          const head = document.createElement('div');
+          head.className = 'modal-head';
+
+          const title = document.createElement('h3');
+          title.textContent = release.title || 'Pembaruan';
+
+          const version = document.createElement('span');
+          version.className = 'release-version';
+          version.textContent = release.version ? String(release.version) : 'versi tidak diketahui';
+
+          head.append(title, version);
+          section.appendChild(head);
+
+          if (release.date) {
+            const date = document.createElement('p');
+            date.className = 'release-date';
+            date.textContent = String(release.date);
+            section.appendChild(date);
+          }
+
+          const changes = document.createElement('ul');
+          if (Array.isArray(release.changes)) {
+            for (const item of release.changes) {
+              const li = document.createElement('li');
+              li.textContent = String(item);
+              changes.appendChild(li);
+            }
+          }
+          section.appendChild(changes);
+          list.appendChild(section);
+        }
+
+        if (data.releases.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'release-state';
+          empty.textContent = 'Belum ada catatan pembaruan.';
+          list.appendChild(empty);
+        }
+      }
+
+      async function loadReleaseNotes() {
+        const list = document.getElementById('releaseList');
+        list.replaceChildren();
+        const loading = document.createElement('p');
+        loading.className = 'release-state';
+        loading.textContent = 'Memuat catatan pembaruan…';
+        list.appendChild(loading);
+
+        try {
+          const response = await fetch('./changelog.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+          renderReleaseNotes(data);
+        } catch (error) {
+          list.replaceChildren();
+          const message = document.createElement('p');
+          message.className = 'release-state';
+          message.textContent = 'Catatan pembaruan gagal dimuat. Pastikan changelog.json tersedia dan halaman dibuka melalui server.';
+          list.appendChild(message);
+        }
+      }
+
       function toggleRelease(force) {
         const shouldOpen = (typeof force === 'boolean') ? force : !releaseModal.classList.contains('open');
         releaseModal.classList.toggle('open', shouldOpen);
+        if (shouldOpen) loadReleaseNotes();
       }
 
       btnCloseRelease.addEventListener('click', () => toggleRelease(false));
