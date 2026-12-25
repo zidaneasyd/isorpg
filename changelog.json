@@ -1,0 +1,28 @@
+{
+  "project": "isorpg",
+  "formatVersion": 1,
+  "releases": [
+    {
+      "version": "0.0.2",
+      "date": "2026-12-25",
+      "title": "Riwayat pembaruan berbasis JSON",
+      "changes": [
+        "Catatan versi dipindahkan ke changelog.json sebagai sumber data tunggal.",
+        "Modal Shift + V membaca changelog.json dan membangun daftar riwayat versi secara dinamis.",
+        "Modal menampilkan status saat data sedang dimuat atau gagal dibaca."
+      ]
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-12-25",
+      "title": "Rilis awal editor",
+      "changes": [
+        "Grid isometrik kontinu dengan proyeksi 2:1 dan ukuran tile 128×64 piksel.",
+        "Kontrol kamera melalui pan, zoom yang mengikuti kursor, dan reset pandangan.",
+        "Generator polygon tertutup, pemotongan grid, serta mode sandbox.",
+        "Ekspor data tile ke JSON dan minimap pada mode Run.",
+        "Kontrol tampilan grid dan tema terang/gelap."
+      ]
+    }
+  ]
+}
