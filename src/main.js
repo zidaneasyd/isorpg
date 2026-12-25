@@ -297,8 +297,7 @@ import releaseNotes from '../changelog.json';
           [minI, maxJ]
         ];
         let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
-        for (const [ci, cj] of corners) {
-          const x = (ci - cj) * HW * zoom;
+        for (const [ci, cj] of corners) {          const x = (ci - cj) * HW * zoom;
           const y = (ci + cj) * HH * zoom;
           if (x < sxMin) sxMin = x;
           if (x > sxMax) sxMax = x;
@@ -549,11 +548,11 @@ import releaseNotes from '../changelog.json';
         ctx.restore();
       }
 
-      function extrudeContourFromStart(drag, distance) {
+      function extrudeContourFromStart(drag, deltaI, deltaJ) {
         const loop = drag.initialLoop;
         const originalPoly = buildPolygonFromLoop(loop);
         if (!originalPoly) return;
-        if (distance === 0) {
+        if (Math.hypot(deltaI, deltaJ) < 1e-7) {
           activePoly = originalPoly;
           return;
         }
@@ -562,16 +561,16 @@ import releaseNotes from '../changelog.json';
         const next = (k + 1) % loop.length;
         const a = loop[k];
         const b = loop[next];
-        const offsetI = drag.nx * distance;
-        const offsetJ = drag.ny * distance;
 
-        // Pindahkan dua endpoint ruas terpilih. Node tetangganya tetap di tempat,
-        // sehingga garis penghubung otomatis menjadi diagonal atau lurus.
+        // Gerakkan kedua node ujung sisi mengikuti vektor drag pointer.
+        // Dua node tetangga tidak berubah; ruas penghubung terbentuk otomatis.
         const nextLoop = loop.map((point, index) => {
-          if (index === k) return [a[0] + offsetI, a[1] + offsetJ];
-          if (index === next) return [b[0] + offsetI, b[1] + offsetJ];
+          if (index === k) return [a[0] + deltaI, a[1] + deltaJ];
+          if (index === next) return [b[0] + deltaI, b[1] + deltaJ];
           return [point[0], point[1]];
         });
+        // buildPolygonFromLoop menyederhanakan titik segaris dan menolak
+        // kontur yang berpotongan/luas nol sebelum tileSet dihitung ulang.
         const nextPoly = buildPolygonFromLoop(nextLoop);
         if (nextPoly) activePoly = nextPoly;
       }
@@ -597,8 +596,7 @@ import releaseNotes from '../changelog.json';
         const useClip = Boolean((isClipped || isSandbox) && activePoly && activePoly.loop.length > 2);
         const step = 1;
         const gi0 = useClip ? Math.max(i0, activePoly.bounds.minI - 1) : i0;
-        const gi1 = useClip ? Math.min(i1, activePoly.bounds.maxI + 1) : i1;
-        const gj0 = useClip ? Math.max(j0, activePoly.bounds.minJ - 1) : j0;
+        const gi1 = useClip ? Math.min(i1, activePoly.bounds.maxI + 1) : i1;        const gj0 = useClip ? Math.max(j0, activePoly.bounds.minJ - 1) : j0;
         const gj1 = useClip ? Math.min(j1, activePoly.bounds.maxJ + 1) : j1;
         const gStartI = Math.floor(gi0 / step) * step;
         const gStartJ = Math.floor(gj0 / step) * step;
@@ -804,11 +802,9 @@ import releaseNotes from '../changelog.json';
         if (extrudeDrag && extrudeDrag.pointerId === e.pointerId) {
           pointerPos = { x: p.x, y: p.y, inside: true };
           const current = toTile(p.x, p.y);
-          const delta = Math.round(
-            (current[0] - extrudeDrag.startTile[0]) * extrudeDrag.nx +
-            (current[1] - extrudeDrag.startTile[1]) * extrudeDrag.ny
-          );
-          extrudeContourFromStart(extrudeDrag, delta);
+          const deltaI = current[0] - extrudeDrag.startTile[0];
+          const deltaJ = current[1] - extrudeDrag.startTile[1];
+          extrudeContourFromStart(extrudeDrag, deltaI, deltaJ);
           updateHover();
           draw();
           return;
@@ -897,8 +893,7 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerleave', () => {
-        if (!isDragging && activePointers.size === 0) {
-          pointerPos.inside = false;
+        if (!isDragging && activePointers.size === 0) {          pointerPos.inside = false;
           updateHover();
           draw();
         }
@@ -1198,16 +1193,3 @@ import releaseNotes from '../changelog.json';
       });
 
       window.addEventListener('keyup', (e) => {
-        keysDown.delete(e.key.toLowerCase());
-      });
-
-      window.addEventListener('resize', resize);
-
-      window.onload = () => {
-        applyThemeMode('auto');
-        resize();
-        centerOrigin();
-        draw();
-        requestAnimationFrame(loop);
-      };
-    })();
