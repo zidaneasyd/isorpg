@@ -580,8 +580,8 @@ import releaseNotes from '../changelog.json';
             ctx.moveTo(area.points[0][0], area.points[0][1]);
             for (let k = 1; k < area.points.length; k++) ctx.lineTo(area.points[k][0], area.points[k][1]);
             ctx.closePath();
-            ctx.fillStyle = theme.marqueeFill;
-            ctx.strokeStyle = theme.selectionStroke;
+            ctx.fillStyle = theme.hoverFill;
+            ctx.strokeStyle = theme.hoverStroke;
             ctx.lineWidth = 1.25;
             ctx.fill();
             ctx.stroke();
@@ -1012,7 +1012,7 @@ import releaseNotes from '../changelog.json';
           section.appendChild(head);
 
           const releaseTime = release.updatedAt
-            ? new Date(release.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+            ? new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(release.updatedAt))
             : (release.time ? String(release.time) : '');
           if (release.date || releaseTime) {
             const date = document.createElement('p');
