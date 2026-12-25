@@ -3,6 +3,15 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.4",
+      "date": "2026-12-25",
+      "title": "Perbaikan jalur aset untuk GitHub Pages",
+      "changes": [
+        "Jalur stylesheet dan entry point JavaScript menggunakan path relatif agar bekerja pada repository Pages dengan subpath.",
+        "Tes unit memeriksa agar index tidak kembali menggunakan path absolut /src/."
+      ]
+    },
+    {
       "version": "0.0.3",
       "date": "2026-12-25",
       "title": "Fondasi modular dan single-file build",
