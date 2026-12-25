@@ -16,3 +16,10 @@ test('production build is a single HTML file with inline CSS and JavaScript', as
   assert.doesNotMatch(html, /fetch\(['"]\.\/changelog\.json/i, 'changelog tidak boleh diminta dari file terpisah');
   assert.match(html, /0\.0\.3/, 'data changelog harus ikut terbundel');
 });
+
+test('source entry uses relative paths for GitHub Pages project subpaths', async () => {
+  const sourceHtml = await readFile(resolve('index.html'), 'utf8');
+  assert.match(sourceHtml, /href=["']\.\/src\/styles\.css["']/);
+  assert.match(sourceHtml, /src=["']\.\/src\/main\.js["']/);
+  assert.doesNotMatch(sourceHtml, /(?:href|src)=["']\/src\//);
+});
