@@ -3,6 +3,15 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.9",
+      "date": "2026-12-25",
+      "title": "Perbaikan routing server lokal",
+      "changes": [
+        "Gunakan base root dan path absolut untuk entry stylesheet serta JavaScript agar aset tetap dimuat pada URL bertingkat.",
+        "Uji fallback URL bertingkat melalui Vite development server."
+      ]
+    },
+    {
       "version": "0.0.8",
       "date": "2026-12-25",
       "title": "Hapus konfigurasi layanan eksternal",
