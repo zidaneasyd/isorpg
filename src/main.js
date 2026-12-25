@@ -118,6 +118,11 @@ import releaseNotes from '../changelog.json';
       let hover = null;
       let gridVisible = true;
       let lastMiddleClickAt = 0;
+      let middlePanPointerId = null;
+      let middlePanStartX = 0;
+      let middlePanStartY = 0;
+      let middlePanOriginX = 0;
+      let middlePanOriginY = 0;
       let pointerPos = { x: -1, y: -1, inside: false };
 
       let isDragging = false;
@@ -426,6 +431,42 @@ import releaseNotes from '../changelog.json';
         ctx.closePath();
       }
 
+      // Isi semua tile sebagai satu bidang, lalu gambar hanya sisi terluar.
+      function drawTileSetHighlight(keys) {
+        if (!keys.length) return;
+        const tileSet = new Set(keys);
+        ctx.beginPath();
+        for (const key of keys) {
+          const [i, j] = key.split(',').map(Number);
+          const points = getTileScreenPolygon(i, j);
+          ctx.moveTo(points[0][0], points[0][1]);
+          for (let k = 1; k < points.length; k++) ctx.lineTo(points[k][0], points[k][1]);
+          ctx.closePath();
+        }
+        ctx.fillStyle = theme.hoverFill;
+        ctx.fill();
+
+        ctx.beginPath();
+        for (const key of keys) {
+          const [i, j] = key.split(',').map(Number);
+          const points = getTileScreenPolygon(i, j);
+          const edges = [
+            [0, 1, `${i},${j - 1}`],
+            [1, 2, `${i + 1},${j}`],
+            [2, 3, `${i},${j + 1}`],
+            [3, 0, `${i - 1},${j}`]
+          ];
+          for (const [a, b, neighbor] of edges) {
+            if (tileSet.has(neighbor)) continue;
+            ctx.moveTo(points[a][0], points[a][1]);
+            ctx.lineTo(points[b][0], points[b][1]);
+          }
+        }
+        ctx.strokeStyle = theme.hoverStroke;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+
       function tracePolyPath(poly) {
         const pts = poly.loop;
         ctx.beginPath();
@@ -509,17 +550,7 @@ import releaseNotes from '../changelog.json';
         // 2) Tile terpilih dan pratinjau drag selection.
         const previewTiles = selectionDrag ? getTilesInSelection(selectionDrag) : [];
         const visibleSelection = selectionDrag ? previewTiles : [...selectedTiles];
-        if (visibleSelection.length) {
-          ctx.fillStyle = theme.selectionFill;
-          ctx.strokeStyle = theme.selectionStroke;
-          ctx.lineWidth = 1.1;
-          for (const key of visibleSelection) {
-            const [i, j] = key.split(',').map(Number);
-            traceTilePath(i, j);
-            ctx.fill();
-            ctx.stroke();
-          }
-        }
+        if (visibleSelection.length) drawTileSetHighlight(visibleSelection);
 
         // 3) Tile sorot memakai empat sudut lattice
         if (hover) {
@@ -628,9 +659,16 @@ import releaseNotes from '../changelog.json';
           if (now - lastMiddleClickAt <= 360) {
             lastMiddleClickAt = 0;
             resetView();
-          } else {
-            lastMiddleClickAt = now;
+            return;
           }
+          lastMiddleClickAt = now;
+          middlePanPointerId = e.pointerId;
+          middlePanStartX = e.clientX;
+          middlePanStartY = e.clientY;
+          middlePanOriginX = ox;
+          middlePanOriginY = oy;
+          canvas.setPointerCapture(e.pointerId);
+          canvas.classList.add('is-dragging');
           return;
         }
         const p = getPos(e);
@@ -668,6 +706,15 @@ import releaseNotes from '../changelog.json';
 
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
+        if (middlePanPointerId === e.pointerId) {
+          pointerPos = { x: p.x, y: p.y, inside: true };
+          ox = middlePanOriginX + (e.clientX - middlePanStartX);
+          oy = middlePanOriginY + (e.clientY - middlePanStartY);
+          clampPanToSandbox();
+          updateHover();
+          draw();
+          return;
+        }
         if (activePointers.has(e.pointerId)) {
           activePointers.set(e.pointerId, p);
         }
@@ -703,6 +750,13 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerup', (e) => {
+        if (middlePanPointerId === e.pointerId) {
+          middlePanPointerId = null;
+          canvas.classList.remove('is-dragging');
+          updateHover();
+          draw();
+          return;
+        }
         if (selectionDrag) {
           const hits = getTilesInSelection(selectionDrag);
           selectedTiles = new Set(hits);
@@ -718,6 +772,10 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointercancel', (e) => {
+        if (middlePanPointerId === e.pointerId) {
+          middlePanPointerId = null;
+          canvas.classList.remove('is-dragging');
+        }
         activePointers.delete(e.pointerId);
         selectionDrag = null;
         canvas.classList.remove('is-selecting');
@@ -742,12 +800,8 @@ import releaseNotes from '../changelog.json';
       }, { passive: false });
 
       function resetView() {
-        if (isSandbox && activePoly) {
-          fitPolygonInView(activePoly);
-        } else {
-          zoom = 1;
-          centerOrigin();
-        }
+        zoom = 1;
+        centerOrigin();
         updateHover();
         draw();
       }
