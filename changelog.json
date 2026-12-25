@@ -3,6 +3,18 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.12",
+      "date": "2026-12-25",
+      "updatedAt": "2026-12-25T07:26:21+05:30",
+      "title": "Sorotan seleksi, pan tengah, dan reset sandbox",
+      "changes": [
+        "Warna seleksi disamakan dengan hover; kumpulan tile memakai satu fill dan hanya menggambar garis kontur terluar.",
+        "Kamera dapat digeser dengan klik-tahan tombol tengah mouse lalu drag.",
+        "Reset pandangan, termasuk klik tengah dua kali di sandbox, mengembalikan asal (0,0) ke tengah layar dan zoom 100%.",
+        "Waktu pembaruan dicatat sebagai timestamp ISO dan ditampilkan dalam format jam:menit:detik."
+      ]
+    },
+    {
       "version": "0.0.11",
       "date": "2026-12-25",
       "title": "Seleksi mengikuti bidang isometrik dan scrollbar",
