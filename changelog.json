@@ -3,6 +3,18 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.3",
+      "date": "2026-12-25",
+      "title": "Fondasi modular dan single-file build",
+      "changes": [
+        "CSS dipisahkan ke src/styles.css dan JavaScript aplikasi dipindahkan ke src/main.js tanpa mengubah alur utama.",
+        "Proyeksi isometrik dan generator polygon dipisahkan menjadi modul mandiri dengan kontrak eksplisit.",
+        "Vite dan vite-plugin-singlefile disiapkan untuk menghasilkan dist/index.html dengan CSS dan JavaScript tertanam.",
+        "Data changelog diimpor saat build agar modal riwayat versi tidak bergantung pada fetch file JSON eksternal.",
+        "Playwright, pemeriksaan artefak standalone, dan GitHub Actions disiapkan sebagai gerbang pengujian."
+      ]
+    },
+    {
       "version": "0.0.2",
       "date": "2026-12-25",
       "title": "Riwayat pembaruan berbasis JSON",
