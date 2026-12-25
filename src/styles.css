@@ -7,6 +7,9 @@
       --origin: #d97706;
       --hover-fill: rgba(37, 99, 235, 0.14);
       --hover-stroke: #2563eb;
+      --selection-fill: rgba(16, 185, 129, 0.24);
+      --selection-stroke: #059669;
+      --marquee-fill: rgba(16, 185, 129, 0.08);
       --poly-stroke: #2563eb;
       --text: #1e293b;
       --muted: #64748b;
@@ -32,6 +35,9 @@
         --origin: #fdd663;
         --hover-fill: rgba(138, 180, 248, 0.15);
         --hover-stroke: #8ab4f8;
+        --selection-fill: rgba(52, 211, 153, 0.22);
+        --selection-stroke: #34d399;
+        --marquee-fill: rgba(52, 211, 153, 0.08);
         --poly-stroke: #4c9aff;
         --text: #e8eaed;
         --muted: #9aa0a6;
@@ -62,6 +68,9 @@
       --origin: #fdd663;
       --hover-fill: rgba(138, 180, 248, 0.15);
       --hover-stroke: #8ab4f8;
+      --selection-fill: rgba(52, 211, 153, 0.22);
+      --selection-stroke: #34d399;
+      --marquee-fill: rgba(52, 211, 153, 0.08);
       --poly-stroke: #4c9aff;
       --text: #e8eaed;
       --muted: #9aa0a6;
@@ -104,6 +113,10 @@
 
     canvas.is-dragging {
       cursor: grabbing;
+    }
+
+    canvas.is-selecting {
+      cursor: crosshair;
     }
 
     /* Minimap kanan bawah: tanpa border, hanya latar halus */
