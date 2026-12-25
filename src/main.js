@@ -381,35 +381,38 @@ import releaseNotes from '../changelog.json';
         return !separatedOnAxes(a, b) && !separatedOnAxes(b, a);
       }
 
-      function normalizedSelectionRect(selection) {
-        const left = Math.min(selection.startX, selection.x);
-        const right = Math.max(selection.startX, selection.x);
-        const top = Math.min(selection.startY, selection.y);
-        const bottom = Math.max(selection.startY, selection.y);
-        return { left, right, top, bottom };
+      // Selection memakai rentang koordinat grid, lalu diproyeksikan menjadi
+      // parallelogram isometrik. Bukan kotak screen-axis-aligned.
+      function getIsoSelectionPolygon(selection) {
+        if (!selection) return [];
+        const a = toTile(selection.startX, selection.startY);
+        const b = toTile(selection.x, selection.y);
+        const minI = Math.floor(Math.min(a[0], b[0]));
+        const maxI = Math.ceil(Math.max(a[0], b[0]));
+        const minJ = Math.floor(Math.min(a[1], b[1]));
+        const maxJ = Math.ceil(Math.max(a[1], b[1]));
+        return {
+          minI, maxI, minJ, maxJ,
+          points: [
+            toScreen(minI, minJ), toScreen(maxI, minJ),
+            toScreen(maxI, maxJ), toScreen(minI, maxJ)
+          ]
+        };
       }
 
       function getTilesInSelection(selection) {
         if (!activePoly || !selection) return [];
-        const rect = normalizedSelectionRect(selection);
-        const marquee = [
-          [rect.left, rect.top], [rect.right, rect.top],
-          [rect.right, rect.bottom], [rect.left, rect.bottom]
-        ];
-        const corners = [
-          toTile(rect.left, rect.top), toTile(rect.right, rect.top),
-          toTile(rect.right, rect.bottom), toTile(rect.left, rect.bottom)
-        ];
-        const minI = Math.max(activePoly.bounds.minI, Math.floor(Math.min(...corners.map(p => p[0]))) - 1);
-        const maxI = Math.min(activePoly.bounds.maxI - 1, Math.ceil(Math.max(...corners.map(p => p[0]))) + 1);
-        const minJ = Math.max(activePoly.bounds.minJ, Math.floor(Math.min(...corners.map(p => p[1]))) - 1);
-        const maxJ = Math.min(activePoly.bounds.maxJ - 1, Math.ceil(Math.max(...corners.map(p => p[1]))) + 1);
+        const area = getIsoSelectionPolygon(selection);
+        const minI = Math.max(activePoly.bounds.minI, area.minI);
+        const maxI = Math.min(activePoly.bounds.maxI - 1, area.maxI - 1);
+        const minJ = Math.max(activePoly.bounds.minJ, area.minJ);
+        const maxJ = Math.min(activePoly.bounds.maxJ - 1, area.maxJ - 1);
         const hits = [];
         for (let j = minJ; j <= maxJ; j++) {
           for (let i = minI; i <= maxI; i++) {
             const key = `${i},${j}`;
             if (!activePoly.tileSet.has(key)) continue;
-            if (polygonsIntersect(getTileScreenPolygon(i, j), marquee)) hits.push(key);
+            if (polygonsIntersect(getTileScreenPolygon(i, j), area.points)) hits.push(key);
           }
         }
         return hits;
@@ -539,12 +542,18 @@ import releaseNotes from '../changelog.json';
         ctx.restore();
 
         if (selectionDrag) {
-          const rect = normalizedSelectionRect(selectionDrag);
-          ctx.fillStyle = theme.marqueeFill;
-          ctx.strokeStyle = theme.selectionStroke;
-          ctx.lineWidth = 1;
-          ctx.fillRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
-          ctx.strokeRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+          const area = getIsoSelectionPolygon(selectionDrag);
+          if (area.points.length) {
+            ctx.beginPath();
+            ctx.moveTo(area.points[0][0], area.points[0][1]);
+            for (let k = 1; k < area.points.length; k++) ctx.lineTo(area.points[k][0], area.points[k][1]);
+            ctx.closePath();
+            ctx.fillStyle = theme.marqueeFill;
+            ctx.strokeStyle = theme.selectionStroke;
+            ctx.lineWidth = 1.25;
+            ctx.fill();
+            ctx.stroke();
+          }
         }
 
         // 4) Polygon tertutup — saat klip berwarna sama dengan grid, sebelum klip biru
@@ -628,7 +637,7 @@ import releaseNotes from '../changelog.json';
         activePointers.set(e.pointerId, p);
         pointerPos = { x: p.x, y: p.y, inside: true };
         if (e.button === 0 && selectionMode && activePoly && !isSandbox && activePointers.size === 1) {
-          selectionDrag = { startX: p.x, startY: p.y, x: p.x, y: p.y };
+          const [startI, startJ] = toTile(p.x, p.y);\n          selectionDrag = { startX: p.x, startY: p.y, startI, startJ, x: p.x, y: p.y };
           isDragging = false;
           canvas.classList.add('is-selecting');
           canvas.setPointerCapture(e.pointerId);
