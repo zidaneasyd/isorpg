@@ -72,7 +72,6 @@ test('middle-button drag pans and double middle click resets sandbox to origin a
   await page.goto('/');
   await page.locator('#btnPoly').click();
   await page.locator('#btnClip').click();
-  await page.locator('#btnRun').click();
 
   const canvas = page.locator('#scene');
   const box = await canvas.boundingBox();
@@ -85,6 +84,7 @@ test('middle-button drag pans and double middle click resets sandbox to origin a
   await page.mouse.up({ button: 'middle' });
   await expect(page.locator('#stats')).not.toContainText('asal 500,360');
 
+  await page.locator('#btnRun').click();
   await page.mouse.click(x, y, { button: 'middle', clickCount: 2, delay: 80 });
   await expect(page.locator('#stats')).toContainText('asal 500,360');
   await expect(page.locator('#stats')).toContainText('zoom 100%');
