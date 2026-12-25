@@ -56,7 +56,7 @@ import releaseNotes from '../changelog.json';
       let selectedTiles = new Set();
       let selectionDrag = null;
       let selectionBounds = null;
-      let selectionResize = null;
+      let extrudeDrag = null;
       let minimapUserMode = 'auto'; // 'auto' | 'show' | 'hide'
       let minimapTransform = null;
       let isMinimapDragging = false;
@@ -426,70 +426,126 @@ import releaseNotes from '../changelog.json';
         return hits;
       }
 
-      function getTilesInGridBounds(bounds) {
-        if (!activePoly || !bounds) return [];
-        const points = [
-          toScreen(bounds.minI, bounds.minJ), toScreen(bounds.maxI, bounds.minJ),
-          toScreen(bounds.maxI, bounds.maxJ), toScreen(bounds.minI, bounds.maxJ)
-        ];
-        const hits = [];
-        for (let j = Math.max(activePoly.bounds.minJ, bounds.minJ); j < Math.min(activePoly.bounds.maxJ, bounds.maxJ); j++) {
-          for (let i = Math.max(activePoly.bounds.minI, bounds.minI); i < Math.min(activePoly.bounds.maxI, bounds.maxI); i++) {
-            if (activePoly.tileSet.has(`${i},${j}`) && polygonsIntersect(getTileScreenPolygon(i, j), points)) {
-              hits.push(`${i},${j}`);
-            }
+      // Bangun ulang data polygon dari kontur grid setelah operasi extrude.
+      function buildPolygonFromLoop(loop) {
+        if (!loop || loop.length < 4) return null;
+        const xs = loop.map(p => p[0]), ys = loop.map(p => p[1]);
+        const minI = Math.floor(Math.min(...xs)), maxI = Math.ceil(Math.max(...xs));
+        const minJ = Math.floor(Math.min(...ys)), maxJ = Math.ceil(Math.max(...ys));
+        const pointInside = (x, y) => {
+          let inside = false;
+          for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+            const a = loop[i], b = loop[j];
+            if ((a[1] > y) !== (b[1] > y) &&
+                x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+          }
+          return inside;
+        };
+        const tileSet = new Set();
+        for (let j = minJ; j < maxJ; j++) {
+          for (let i = minI; i < maxI; i++) {
+            if (pointInside(i + 0.5, j + 0.5)) tileSet.add(`${i},${j}`);
           }
         }
-        return hits;
+        if (!tileSet.size) return null;
+        return {
+          loop: loop.map(p => [p[0], p[1]]),
+          tileSet,
+          w: maxI - minI,
+          h: maxJ - minJ,
+          tiles: tileSet.size,
+          vertices: loop.length,
+          bounds: { minI, maxI, minJ, maxJ }
+        };
       }
 
-      function getSelectionResizeHandles(bounds) {
-        if (!bounds) return [];
-        const p = [
-          toScreen(bounds.minI, bounds.minJ), toScreen(bounds.maxI, bounds.minJ),
-          toScreen(bounds.maxI, bounds.maxJ), toScreen(bounds.minI, bounds.maxJ)
-        ];
-        const mid = (a, b) => [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
-        return [
-          { axis: 'i', side: 'maxI', point: mid(p[0], p[1]), dx: HW, dy: HH },
-          { axis: 'i', side: 'minI', point: mid(p[2], p[3]), dx: -HW, dy: -HH },
-          { axis: 'j', side: 'maxJ', point: mid(p[1], p[2]), dx: -HW, dy: HH },
-          { axis: 'j', side: 'minJ', point: mid(p[3], p[0]), dx: HW, dy: -HH }
-        ];
+      // Satu sisi kontur terluar yang beririsan dengan area seleksi dipilih,
+      // lalu diberi panah ke arah normal luar polygon.
+      function getContourExtrudeHandle() {
+        if (!activePoly || !selectionBounds || !selectedTiles.size) return null;
+        const b = selectionBounds;
+        const centerI = (b.minI + b.maxI) * 0.5;
+        const centerJ = (b.minJ + b.maxJ) * 0.5;
+        let best = null;
+        for (let k = 0; k < activePoly.loop.length; k++) {
+          const a = activePoly.loop[k];
+          const z = activePoly.loop[(k + 1) % activePoly.loop.length];
+          const dx = z[0] - a[0], dy = z[1] - a[1];
+          if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+          let overlap = null;
+          if (Math.abs(dy) < 1e-6) {
+            const lo = Math.max(Math.min(a[0], z[0]), b.minI);
+            const hi = Math.min(Math.max(a[0], z[0]), b.maxI);
+            if (hi < lo || a[1] < b.minJ || a[1] > b.maxJ) continue;
+            overlap = [(lo + hi) * 0.5, a[1]];
+          } else if (Math.abs(dx) < 1e-6) {
+            const lo = Math.max(Math.min(a[1], z[1]), b.minJ);
+            const hi = Math.min(Math.max(a[1], z[1]), b.maxJ);
+            if (hi < lo || a[0] < b.minI || a[0] > b.maxI) continue;
+            overlap = [a[0], (lo + hi) * 0.5];
+          } else continue;
+          const length = Math.hypot(dx, dy) || 1;
+          const nx = Math.round(dy / length);
+          const ny = Math.round(-dx / length);
+          const distance = Math.hypot(overlap[0] - centerI, overlap[1] - centerJ);
+          if (!best || distance < best.distance) {
+            best = { index: k, point: toScreen(overlap[0], overlap[1]), nx, ny, distance };
+          }
+        }
+        return best;
       }
 
-      function hitSelectionResizeHandle(x, y) {
-        if (!selectionBounds || !selectionMode || !selectedTiles.size) return null;
-        return getSelectionResizeHandles(selectionBounds).find(handle =>
-          Math.hypot(x - handle.point[0], y - handle.point[1]) <= 13
-        ) || null;
+      function hitContourExtrudeHandle(x, y) {
+        const handle = getContourExtrudeHandle();
+        if (!handle) return null;
+        return Math.hypot(x - handle.point[0], y - handle.point[1]) <= Math.max(15, 19 * zoom) ? handle : null;
       }
 
       function drawSelectionGizmo() {
-        if (!selectionBounds || !selectionMode || !selectedTiles.size) return;
+        const handle = getContourExtrudeHandle();
+        if (!handle || selectionDrag || isSandbox) return;
+        const [x, y] = handle.point;
+        const [tx, ty] = toScreen(handle.point[0] === undefined ? 0 : 0, 0);
+        const normalScreenX = (handle.nx - handle.ny) * HW * zoom;
+        const normalScreenY = (handle.nx + handle.ny) * HH * zoom;
+        const mag = Math.hypot(normalScreenX, normalScreenY) || 1;
+        const ux = normalScreenX / mag, uy = normalScreenY / mag;
+        const len = Math.max(24, 32 * zoom);
+        const ex = x + ux * len, ey = y + uy * len;
         ctx.save();
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.strokeStyle = theme.hoverStroke;
         ctx.fillStyle = theme.bg;
-        for (const handle of getSelectionResizeHandles(selectionBounds)) {
-          const [x, y] = handle.point;
-          const len = Math.max(18, 25 * zoom);
-          const mag = Math.hypot(handle.dx, handle.dy) || 1;
-          const ux = handle.dx / mag, uy = handle.dy / mag;
-          const ex = x + ux * len, ey = y + uy * len;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(ex, ey);
-          ctx.lineTo(ex - ux * 6 - uy * 4, ey - uy * 6 + ux * 4);
-          ctx.moveTo(ex, ey);
-          ctx.lineTo(ex - ux * 6 + uy * 4, ey - uy * 6 - ux * 4);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - ux * 7 - uy * 4, ey - uy * 7 + ux * 4);
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - ux * 7 + uy * 4, ey - uy * 7 - ux * 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
+      }
+
+      function extrudeContourFromStart(drag, distance) {
+        const loop = drag.initialLoop;
+        const k = drag.index;
+        const a = loop[k];
+        const b = loop[(k + 1) % loop.length];
+        const ox = drag.nx * distance, oy = drag.ny * distance;
+        const nextLoop = [];
+        for (let i = 0; i < loop.length; i++) {
+          nextLoop.push([loop[i][0], loop[i][1]]);
+          if (i === k) {
+            nextLoop.push([a[0] + ox, a[1] + oy]);
+            nextLoop.push([b[0] + ox, b[1] + oy]);
+          }
+        }
+        const nextPoly = buildPolygonFromLoop(nextLoop);
+        if (nextPoly) activePoly = nextPoly;
       }
 
       function traceTilePath(i, j) {
@@ -738,18 +794,18 @@ import releaseNotes from '../changelog.json';
         const p = getPos(e);
         pointerPos = { x: p.x, y: p.y, inside: true };
         if (e.button === 0 && selectionMode && activePoly && !isSandbox && !selectionDrag) {
-          const handle = hitSelectionResizeHandle(p.x, p.y);
+          const handle = hitContourExtrudeHandle(p.x, p.y);
           if (handle) {
-            const tile = toTile(p.x, p.y);
-            selectionResize = {
+            extrudeDrag = {
               pointerId: e.pointerId,
-              axis: handle.axis,
-              side: handle.side,
-              startTile: tile,
-              initialBounds: { ...selectionBounds }
+              index: handle.index,
+              nx: handle.nx,
+              ny: handle.ny,
+              startTile: toTile(p.x, p.y),
+              initialLoop: activePoly.loop.map(point => [...point])
             };
             canvas.setPointerCapture(e.pointerId);
-            canvas.classList.add('is-resizing-selection');
+            canvas.classList.add('is-extruding-contour');
             return;
           }
         }
@@ -787,24 +843,19 @@ import releaseNotes from '../changelog.json';
 
       canvas.addEventListener('pointermove', (e) => {
         const p = getPos(e);
-        if (selectionResize && selectionResize.pointerId === e.pointerId) {
+        if (extrudeDrag && extrudeDrag.pointerId === e.pointerId) {
           const current = toTile(p.x, p.y);
-          const di = Math.round(current[0] - selectionResize.startTile[0]);
-          const dj = Math.round(current[1] - selectionResize.startTile[1]);
-          const next = { ...selectionResize.initialBounds };
-          if (selectionResize.axis === 'i') {
-            if (selectionResize.side === 'maxI') next.maxI += di;
-            else next.minI += di;
-          } else {
-            if (selectionResize.side === 'maxJ') next.maxJ += dj;
-            else next.minJ += dj;
-          }
-          next.minI = Math.max(activePoly.bounds.minI, Math.min(next.minI, activePoly.bounds.maxI - 1));
-          next.maxI = Math.max(next.minI + 1, Math.min(next.maxI, activePoly.bounds.maxI));
-          next.minJ = Math.max(activePoly.bounds.minJ, Math.min(next.minJ, activePoly.bounds.maxJ - 1));
-          next.maxJ = Math.max(next.minJ + 1, Math.min(next.maxJ, activePoly.bounds.maxJ));
-          selectionBounds = next;
-          selectedTiles = new Set(getTilesInGridBounds(selectionBounds));
+          const delta = Math.round(
+            (current[0] - extrudeDrag.startTile[0]) * extrudeDrag.nx +
+            (current[1] - extrudeDrag.startTile[1]) * extrudeDrag.ny
+          );
+          extrudeContourFromStart(extrudeDrag, delta);
+          selectedTiles = new Set(getTilesInSelection({
+            startX: toScreen(selectionBounds.minI, selectionBounds.minJ)[0],
+            startY: toScreen(selectionBounds.minI, selectionBounds.minJ)[1],
+            x: toScreen(selectionBounds.maxI, selectionBounds.maxJ)[0],
+            y: toScreen(selectionBounds.maxI, selectionBounds.maxJ)[1]
+          }));
           updateHover();
           draw();
           return;
@@ -854,9 +905,9 @@ import releaseNotes from '../changelog.json';
       });
 
       canvas.addEventListener('pointerup', (e) => {
-        if (selectionResize && selectionResize.pointerId === e.pointerId) {
-          selectionResize = null;
-          canvas.classList.remove('is-resizing-selection');
+        if (extrudeDrag && extrudeDrag.pointerId === e.pointerId) {
+          extrudeDrag = null;
+          canvas.classList.remove('is-extruding-contour');
           updateHover();
           draw();
           return;
@@ -902,8 +953,8 @@ import releaseNotes from '../changelog.json';
         }
         activePointers.delete(e.pointerId);
         selectionDrag = null;
-        selectionResize = null;
-        canvas.classList.remove('is-selecting', 'is-resizing-selection');
+        extrudeDrag = null;
+        canvas.classList.remove('is-selecting', 'is-extruding-contour');
         if (activePointers.size < 2) lastPinchDist = null;
         isDragging = false;
         canvas.classList.remove('is-dragging');
@@ -1041,7 +1092,7 @@ import releaseNotes from '../changelog.json';
         activePoly = generateClosedIsoPolygon(MAX_POLY_SIZE);
         selectedTiles.clear();
         selectionBounds = null;
-        selectionResize = null;
+        extrudeDrag = null;
         selectionMode = false;
         selectionDrag = null;
         isClipped = false;
@@ -1056,7 +1107,7 @@ import releaseNotes from '../changelog.json';
         if (!activePoly || isSandbox) return;
         selectionMode = !selectionMode;
         selectionDrag = null;
-        selectionResize = null;
+        extrudeDrag = null;
         syncToolButtons();
         draw();
       });
@@ -1072,7 +1123,7 @@ import releaseNotes from '../changelog.json';
       btnRun.addEventListener('click', () => {
         if (!activePoly) return;
         isSandbox = !isSandbox;
-        if (isSandbox) { selectionMode = false; selectionDrag = null; selectionResize = null; }
+        if (isSandbox) { selectionMode = false; selectionDrag = null; extrudeDrag = null; }
         minimapUserMode = 'auto';
         if (isSandbox) {
           fitPolygonInView(activePoly);
