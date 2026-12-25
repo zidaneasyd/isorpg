@@ -46,3 +46,32 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 - Sebelum commit perubahan, perbarui kode, skill bila konvensi berubah, dan `changelog.json` secara konsisten. Modal harus menangani status loading, format JSON tidak valid, serta kegagalan fetch tanpa merusak halaman.
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
 - Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
+
+
+## Struktur modular dan build (mulai versi 0.0.3)
+
+Struktur sumber saat ini:
+- `index.html`: shell DOM; tidak menampung CSS atau logika aplikasi.
+- `src/styles.css`: seluruh CSS tampilan.
+- `src/main.js`: entry point dan koordinator aplikasi. State kamera, canvas, render, event, tema, sandbox, dan minimap masih dikelola di sini agar perilaku lama tidak berubah saat ekstraksi awal.
+- `src/core/projection.js`: modul murni proyeksi 2:1. Gunakan `createProjection({ tileWidth, tileHeight, getCamera })`; jangan membuat state kamera kedua.
+- `src/features/polygon/generator.js`: generator polygon tertutup mandiri. Ukuran maksimum diberikan sebagai argumen; jangan membaca variabel global aplikasi.
+- `changelog.json`: data versi diimpor dari entry point agar ikut masuk ke build standalone.
+
+### Tahapan ekstraksi berikutnya
+
+1. Pertahankan `main.js` sebagai koordinator sementara; jangan memindahkan banyak fungsi sekaligus.
+2. Tahap berikutnya yang aman: pisahkan renderer grid dan geometri polygon sebagai modul dengan dependensi eksplisit (context canvas, transformasi, ukuran viewport, tema).
+3. Setelah itu pisahkan kontrol kamera/pointer dan tema/UI.
+4. Terakhir pisahkan sandbox, ekspor JSON, dan minimap; semuanya memakai kontrak state yang sama.
+5. Setiap tahap harus lulus browser test sebelum ekstraksi berikutnya. Jangan mengubah algoritma atau tampilan bersamaan dengan pemindahan modul.
+
+### Build dan pengujian wajib
+
+- Toolchain: Vite + `vite-plugin-singlefile`.
+- `npm run dev`: server pengembangan.
+- `npm run build`: harus menghasilkan hanya `dist/index.html`, dengan CSS dan JavaScript inline.
+- `npm test`: build, verifikasi artefak tunggal, dan tes browser Playwright termasuk membuka hasil build melalui `file://`.
+- GitHub Actions menjalankan tes dan mengunggah `dist/index.html` sebagai artifact.
+- Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai. Catat kegagalan dan perbaiki sebelum melanjutkan.
+- Font Inter dari Google Fonts masih bersifat opsional; fallback sistem menjaga aplikasi tetap dapat dibuka offline.
