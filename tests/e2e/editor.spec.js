@@ -48,23 +48,12 @@ test('polygon can be generated, clipped, and run in sandbox', async ({ page }) =
   await expect(page.locator('#btnRun')).toHaveClass(/active/);
 });
 
-test('drag selection uses an isometric parallelogram and selects only polygon tiles', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 720 });
+test('polygon editing selects its outer contour directly without tile-selection mode', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#btnSelect')).toHaveCount(0);
   await page.locator('#btnPoly').click();
-  const select = page.locator('#btnSelect');
-  await expect(select).toBeVisible();
-  await expect(select).toHaveAttribute('aria-pressed', 'false');
-  await select.click();
-  await expect(select).toHaveAttribute('aria-pressed', 'true');
-
-  const box = await page.locator('#scene').boundingBox();
-  await page.mouse.move(box.x + 1, box.y + 1);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width - 1, box.y + box.height - 1, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.locator('#stats')).toContainText(/terpilih [1-9]/);
-  await expect(select).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#btnClip')).toBeVisible();
+  await expect(page.locator('#stats')).toContainText('poly');
 });
 
 test('middle-button drag pans and double middle click resets sandbox to origin at 100%', async ({ page }) => {
@@ -90,21 +79,12 @@ test('middle-button drag pans and double middle click resets sandbox to origin a
   await expect(page.locator('#stats')).toContainText('zoom 100%');
 });
 
-test('drag selection is unavailable before polygon generation and in Run mode', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#btnSelect')).toHaveClass(/hidden/);
-  await page.locator('#btnPoly').click();
-  await page.locator('#btnClip').click();
-  await page.locator('#btnRun').click();
-  await expect(page.locator('#btnSelect')).toHaveClass(/hidden/);
-});
-
 test('release notes are bundled and open with Shift+V', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Shift+v');
   await expect(page.locator('#releaseModal')).toHaveClass(/open/);
-  await expect(page.locator('#releaseList')).toContainText('0.0.15');
-  await expect(page.locator('#releaseList')).toContainText('Extrude kontur polygon dari area seleksi');
+  await expect(page.locator('#releaseList')).toContainText('0.0.16');
+  await expect(page.locator('#releaseList')).toContainText('Extrude langsung dari garis kontur terluar');
   await expect(page.locator('#releaseList').locator('.release-date').first()).toContainText(/\d{2}:\d{2}:\d{2}/);
   await expect(page.locator('#releaseList')).toContainText('Perbaikan routing server lokal');
 });
