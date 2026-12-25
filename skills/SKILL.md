@@ -47,7 +47,6 @@ Orkestrator utama untuk bidang grid isometrik 2:1 kontinu tanpa batas. Fitur ops
 - Polygon acak tertutup tanpa bolong (maks `128x128` tile); sesudah diklip ikon polygon tersembunyi, kontur sewarna grid, dan tombol Run muncul.
 - Mode Run mengunci pan di batas map, membatasi hover ke tile yang ada, menampilkan tombol disket JSON kiri atas, dan menyediakan minimap tanpa border.
 
-
 ## Struktur modular dan build (mulai versi 0.0.3)
 
 Struktur sumber saat ini:
@@ -69,13 +68,12 @@ Struktur sumber saat ini:
 ### Build dan pengujian wajib
 
 - Toolchain: Vite + `vite-plugin-singlefile`.
-- `npm run dev`: server pengembangan.
+- `npm run dev`: server pengembangan Vite.
 - `npm run build`: harus menghasilkan hanya `dist/index.html`, dengan CSS dan JavaScript inline.
 - `npm test`: build, verifikasi artefak tunggal, dan tes browser Playwright termasuk membuka hasil build melalui `file://`.
 - GitHub Actions menjalankan tes dan mengunggah `dist/index.html` sebagai artifact.
 - Jangan mengklaim tes lulus sebelum workflow atau tes lokal benar-benar selesai. Catat kegagalan dan perbaiki sebelum melanjutkan.
 - Font Inter dari Google Fonts masih bersifat opsional; fallback sistem menjaga aplikasi tetap dapat dibuka offline.
-
 
 ### Kompatibilitas GitHub Pages project site
 
@@ -83,3 +81,13 @@ Struktur sumber saat ini:
 - Repository Pages umumnya disajikan pada subpath nama repository. Path absolut dari root domain dapat menunjuk ke lokasi yang salah.
 - Pertahankan `base: './'` di Vite untuk keluaran yang dapat dipindah dan dibuka dari subpath.
 - Tes harus memeriksa path sumber relatif selain memeriksa hasil single-file.
+
+### Cloudflare Workers Static Assets
+
+- `wrangler.jsonc` di root repository adalah konfigurasi deployment. `assets.directory` harus tetap menunjuk ke `./dist`, bukan ke root repository atau `src`.
+- Proyek ini adalah static-assets-only Worker; jangan menambahkan `main` atau Worker entry script kecuali aplikasi benar-benar membutuhkan endpoint server.
+- `npm run dev` tetap menjalankan Vite dengan hot reload.
+- `npm run dev:workers` membangun `dist/index.html` terlebih dahulu lalu menjalankan `wrangler dev` untuk memeriksa perilaku pada runtime Cloudflare lokal. Perubahan sumber perlu dibuild ulang sebelum disajikan oleh Wrangler.
+- `npm run deploy:workers` membangun hasil produksi lalu menjalankan `wrangler deploy`.
+- Cloudflare Workers Builds harus memakai root repository, build command `npm run build`, dan deploy command `npx wrangler deploy`.
+- CI harus menjalankan smoke test `wrangler dev` dan memastikan root URL mengembalikan halaman editor, bukan hanya menguji Vite preview.

@@ -3,6 +3,17 @@
   "formatVersion": 1,
   "releases": [
     {
+      "version": "0.0.5",
+      "date": "2026-12-25",
+      "title": "Integrasi Cloudflare Workers Static Assets",
+      "changes": [
+        "Tambahkan wrangler.jsonc yang menyajikan hasil build dist sebagai Workers Static Assets tanpa Worker script tambahan.",
+        "Tambahkan perintah dev:workers dan deploy:workers tanpa mengubah alur Vite dev yang sudah ada.",
+        "Tambahkan pemeriksaan konfigurasi Wrangler dan smoke test runtime Workers ke gerbang CI.",
+        "Perbarui panduan penggunaan Cloudflare Workers dan versi proyek."
+      ]
+    },
+    {
       "version": "0.0.4",
       "date": "2026-12-25",
       "title": "Perbaikan jalur aset untuk GitHub Pages",
