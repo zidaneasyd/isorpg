@@ -38,8 +38,8 @@ test('release notes are bundled and open with Shift+V', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Shift+v');
   await expect(page.locator('#releaseModal')).toHaveClass(/open/);
-  await expect(page.locator('#releaseList')).toContainText('0.0.6');
-  await expect(page.locator('#releaseList')).toContainText('Penyempurnaan verifikasi Workers Builds');
+  await expect(page.locator('#releaseList')).toContainText('0.0.7');
+  await expect(page.locator('#releaseList')).toContainText('Alur pengembangan lokal');
 });
 
 test('theme control cycles to explicit light mode', async ({ page }) => {
@@ -53,5 +53,5 @@ test('standalone file opens directly without a web server', async ({ page }) => 
   await page.goto(fileUrl);
   await expect(page.locator('#scene')).toBeVisible();
   await page.keyboard.press('Shift+v');
-  await expect(page.locator('#releaseList')).toContainText('0.0.6');
+  await expect(page.locator('#releaseList')).toContainText('0.0.7');
 });

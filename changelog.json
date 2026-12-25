@@ -3,33 +3,21 @@
   "formatVersion": 1,
   "releases": [
     {
-      "version": "0.0.6",
+      "version": "0.0.7",
       "date": "2026-12-25",
-      "title": "Penyempurnaan verifikasi Workers Builds",
+      "title": "Alur pengembangan lokal",
       "changes": [
-        "Smoke test Workers tidak lagi bergantung pada tanda baca judul halaman dan menampilkan log Wrangler saat server gagal.",
-        "Deploy command Workers Builds menjalankan build Vite sebelum deploy agar direktori dist selalu tersedia.",
-        "Perbarui panduan dan tes untuk alur deploy Workers Builds."
-      ]
-    },
-    {
-      "version": "0.0.5",
-      "date": "2026-12-25",
-      "title": "Integrasi Cloudflare Workers Static Assets",
-      "changes": [
-        "Tambahkan wrangler.jsonc yang menyajikan hasil build dist sebagai Workers Static Assets tanpa Worker script tambahan.",
-        "Tambahkan perintah dev:workers dan deploy:workers tanpa mengubah alur Vite dev yang sudah ada.",
-        "Tambahkan pemeriksaan konfigurasi Wrangler dan smoke test runtime Workers ke gerbang CI.",
-        "Perbarui panduan penggunaan Cloudflare Workers dan versi proyek."
+        "Hapus konfigurasi deployment eksternal beserta dependency, perintah, dokumentasi, dan smoke test khusus hosting.",
+        "Pertahankan alur Vite untuk hot reload, build, preview lokal, dan pengujian browser."
       ]
     },
     {
       "version": "0.0.4",
       "date": "2026-12-25",
-      "title": "Perbaikan jalur aset untuk GitHub Pages",
+      "title": "Jalur sumber portabel",
       "changes": [
-        "Jalur stylesheet dan entry point JavaScript menggunakan path relatif agar bekerja pada repository Pages dengan subpath.",
-        "Tes unit memeriksa agar index tidak kembali menggunakan path absolut /src/."
+        "Jalur stylesheet dan entry point JavaScript menggunakan referensi relatif.",
+        "Tes unit mencegah penggunaan path absolut untuk memuat sumber aplikasi."
       ]
     },
     {
@@ -41,7 +29,7 @@
         "Proyeksi isometrik dan generator polygon dipisahkan menjadi modul mandiri dengan kontrak eksplisit.",
         "Vite dan vite-plugin-singlefile disiapkan untuk menghasilkan dist/index.html dengan CSS dan JavaScript tertanam.",
         "Data changelog diimpor saat build agar modal riwayat versi tidak bergantung pada fetch file JSON eksternal.",
-        "Playwright, pemeriksaan artefak standalone, dan GitHub Actions disiapkan sebagai gerbang pengujian."
+        "Playwright, pemeriksaan artefak standalone, dan pengujian otomatis disiapkan sebagai gerbang kualitas."
       ]
     },
     {
