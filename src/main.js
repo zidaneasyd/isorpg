@@ -539,6 +539,11 @@ import releaseNotes from '../changelog.json';
 
       function extrudeContourFromStart(drag, distance) {
         const loop = drag.initialLoop;
+        if (distance === 0) {
+          const originalPoly = buildPolygonFromLoop(loop);
+          if (originalPoly) activePoly = originalPoly;
+          return;
+        }
         const k = drag.index;
         const a = loop[k];
         const b = loop[(k + 1) % loop.length];
